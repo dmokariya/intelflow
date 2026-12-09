@@ -116,5 +116,3 @@ npm run db:generate  # Drizzle migration from db/schema.ts
 ```
 
 The app expects a D1 binding named `DB` and a KV binding named `SHARE_IMAGES`; `ADMIN_EMAILS` (comma-separated) controls who can open `/admin`. Migration SQL lives in `drizzle/`, and the Worker routes for `intelflow.in` are declared in `vite.config.ts`. No secret values belong in the repository; local environment lives in ignored `.env*` files.
-
-Built with AI-assisted development under my direction.
