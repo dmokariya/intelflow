@@ -1,3 +1,5 @@
+import { env } from "cloudflare:workers";
+
 export const dynamic = "force-dynamic";
 
 function escapeXml(value: string) {
@@ -15,14 +17,14 @@ export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   let stories: FeedStory[] = [];
-  try {
-    const response = await fetch(new URL("/api/feed", request.url), { headers: { Accept: "application/json" } });
-    if (response.ok) {
-      const data = await response.json() as { stories?: FeedStory[] };
-      stories = (data.stories || []).slice(0, 20);
+  const kv = (env as unknown as { SHARE_IMAGES?: KVNamespace }).SHARE_IMAGES;
+  if (kv) {
+    try {
+      const stored = await kv.get("feed:latest", "json") as { stories?: FeedStory[] } | null;
+      stories = (stored?.stories || []).slice(0, 20);
+    } catch {
+      stories = [];
     }
-  } catch {
-    stories = [];
   }
   const items = stories.length
     ? stories.map((story) => {

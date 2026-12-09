@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { clientIp, rateLimit } from "../../../lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -406,14 +407,20 @@ export async function GET(request: Request) {
     };
   });
   const sourceHealth = batches.map((batch) => batch.health);
-  const response = Response.json({
+  const generatedAt = new Date().toISOString();
+  const payload = {
     stories,
     sources: sources.length,
     activeSources: sourceHealth.filter((source) => source.status === "live").length,
     contributingSources: new Set(stories.map((story) => story.source)).size,
     sourceHealth,
-    generatedAt: new Date().toISOString(),
-  }, { headers: { "Cache-Control": "public, max-age=20, s-maxage=60, stale-while-revalidate=120" } });
+    generatedAt,
+  };
+  const kv = (env as unknown as { SHARE_IMAGES?: KVNamespace }).SHARE_IMAGES;
+  if (kv && stories.length) {
+    try { await kv.put("feed:latest", JSON.stringify({ stories, generatedAt }), { expirationTtl: 3600 }); } catch { /* feed.xml can fall back to the daily item */ }
+  }
+  const response = Response.json(payload, { headers: { "Cache-Control": "public, max-age=20, s-maxage=60, stale-while-revalidate=120" } });
   if (cache && response.ok) { try { await cache.put(cacheKey, response.clone()); } catch { /* cache is best-effort */ } }
   return response;
 }
