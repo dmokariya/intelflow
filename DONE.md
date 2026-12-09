@@ -128,6 +128,15 @@ verified. `TODO.md` keeps only the open or partial list.
   dates, 0 doubled URLs), feeds XML (20 items), share create/revoke, canonical
   URLs, security headers and error states.
 
+## Commit and deployment check
+
+- Committed as `42b1596` and pushed to `origin/main`.
+- Live `intelflow.in` still served the August build after the push (asset
+  `framework-BA71VGQ6.js`, no `loading-hero`), confirming there is no GitHub →
+  Cloudflare deploy hook. `npx wrangler whoami` reports the auth token expired;
+  a deploy needs `wrangler login` or a scoped `CLOUDFLARE_API_TOKEN`, or a publish
+  from the OpenAI hosting project. See `DEPLOY.md`.
+
 ## Verification snapshots
 
 ```text
