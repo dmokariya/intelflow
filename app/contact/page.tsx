@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { LegalLayout } from "../legal-layout";
 import { ContactForm } from "./contact-form";
+
+export const metadata: Metadata = {
+  title: "Support & grievance",
+  alternates: { canonical: "/contact" },
+};
 
 export default function Contact() {
   return <LegalLayout kicker="CONTACT" title="Support & grievance">

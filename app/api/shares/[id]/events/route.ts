@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getShareRecord, incrementShareMetric, shareIsActive, type ShareMetric } from "../../../../../lib/share-store";
+import { clientIp, rateLimit } from "../../../../../lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,8 @@ const eventMetrics: Record<string, ShareMetric> = { view: "views", source_click:
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{12}$/.test(id)) return new NextResponse(null, { status: 404 });
+  const limit = await rateLimit(`share-event:${clientIp(request)}`, 120, 60);
+  if (!limit.allowed) return new NextResponse(null, { status: 429 });
   try {
     const payload = await request.json() as { event?: string };
     const metric = eventMetrics[payload.event || ""];

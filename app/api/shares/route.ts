@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { trustedPublisherUrl } from "../../../lib/trusted-publishers";
+import { trustedPublisherName, trustedPublisherUrl } from "../../../lib/trusted-publishers";
 import { createShareRecord, getShareImageStore, hashOwnerToken, randomUrlToken } from "../../../lib/share-store";
+import { clientIp, rateLimit } from "../../../lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ function clean(value: unknown, maximum: number) {
 
 function sameOriginRequest(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  if (!origin) return false;
   try {
     return new URL(origin).host === request.nextUrl.host;
   } catch {
@@ -54,6 +55,8 @@ async function readJson(request: Request, maximumBytes = 1_500_000) {
 
 export async function POST(request: NextRequest) {
   if (!sameOriginRequest(request)) return NextResponse.json({ error: "Cross-site share creation is not allowed." }, { status: 403 });
+  const limit = await rateLimit(`share:${clientIp(request)}`, 10, 60);
+  if (!limit.allowed) return NextResponse.json({ error: "Too many share links. Please try again in a minute." }, { status: 429 });
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 1_500_000) return NextResponse.json({ error: "The preview image is too large." }, { status: 413 });
 
@@ -63,8 +66,8 @@ export async function POST(request: NextRequest) {
     const context = clean(payload.story?.context, 360);
     const actionDo = clean(payload.story?.actionDo, 180);
     const actionDont = clean(payload.story?.actionDont, 180);
-    const sourceName = clean(payload.story?.sourceName, 100);
     const sourceUrl = clean(payload.story?.sourceUrl, 800);
+    const sourceName = trustedPublisherName(sourceUrl);
     const disclaimer = clean(payload.profile?.disclaimer, 600);
     const image = decodePng(payload.previewImageData || "");
     if (!title || !context || !actionDo || !actionDont || !sourceName || !disclaimer || !image || !trustedPublisherUrl(sourceUrl)) {

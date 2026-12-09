@@ -1,6 +1,6 @@
 # IntelFlow analytics event contract
 
-Web and Android clients send product activity to `POST /api/events` using the same event names and payload shape. Do not create Android-only aliases for these events.
+Web and Android clients send product activity to `POST /api/events` using the same event names and payload shape. Do not create Android-only aliases for these events. Events are only sent after the reader has allowed analytics in the consent notice.
 
 ```json
 {
@@ -42,4 +42,4 @@ Stable event names:
 - `signed_out`
 - `account_deleted`
 
-The admin dashboard combines both platforms and exposes a platform-mix breakdown. Retention is calculated from activity days, so both clients must send `session_started` reliably.
+The admin dashboard combines both platforms and exposes a platform-mix breakdown. Retention uses IST activity days and links a guest identifier to the signed-in account when both appear in the same event. Until every client sends both identifiers reliably, DAU/retention remain identity proxies rather than unique-person counts.

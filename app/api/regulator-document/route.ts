@@ -1,3 +1,5 @@
+import { clientIp, rateLimit } from "../../../lib/rate-limit";
+
 export const dynamic = "force-dynamic";
 
 const officialDomains = ["sebi.gov.in", "rbi.org.in", "amfiindia.com", "irdai.gov.in", "pfrda.org.in"];
@@ -5,7 +7,7 @@ const officialDomains = ["sebi.gov.in", "rbi.org.in", "amfiindia.com", "irdai.go
 function isOfficialUrl(value: string) {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && officialDomains.some((domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`));
+    return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443") && officialDomains.some((domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`));
   } catch {
     return false;
   }
@@ -121,6 +123,8 @@ function simplify(text: string, title: string, method: string) {
 }
 
 export async function GET(request: Request) {
+  const limit = await rateLimit(`document:${clientIp(request)}`, 30, 60);
+  if (!limit.allowed) return Response.json({ error: "Too many document scans." }, { status: 429 });
   const parameters = new URL(request.url).searchParams;
   const url = parameters.get("url") || "";
   const title = (parameters.get("title") || "").slice(0, 240);

@@ -61,7 +61,7 @@ export default async function PublicSharePage({ params }: { params: Promise<{ id
         <p className="public-share-summary">{share.storyContext}</p>
         <div className="public-share-guidance"><p><strong>DO</strong><span>{share.actionDo}</span></p><p><strong>DON’T</strong><span>{share.actionDont}</span></p></div>
         <ShareEventLinks id={id} sourceUrl={share.sourceUrl} contactUrl={contactUrl} />
-        <p className="public-share-source-note">IntelFlow does not reproduce the publisher’s article. The source button opens the original publication for full context.</p>
+        <p className="public-share-source-note">Publisher attribution is derived from the source link. The note, DO/DON’T lines and disclaimer are written by the sharer and are not verified by IntelFlow. IntelFlow does not reproduce the publisher’s article; the source button opens the original publication for full context.</p>
       </section>
       <footer className="public-share-footer"><p><strong>Important:</strong> One headline alone does not require an immediate portfolio change. This update contains no buy or sell recommendation.</p><p>{share.disclaimer}</p><div><span>Shared via <Link href="/">IntelFlow</Link>, a product of Swarnim Capital.</span><time dateTime={new Date(share.createdAt).toISOString()}>{new Date(share.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</time></div></footer>
     </article>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { trustedPublisherUrl } from "../../lib/trusted-publishers";
 
 type ReaderState = { url: string; title: string; source: string };
 
@@ -15,7 +16,7 @@ export default function ReaderPage() {
     const rawUrl = params.get("url") || "";
     try {
       const parsed = new URL(rawUrl);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
+      if (!trustedPublisherUrl(parsed)) return;
       setArticle({ url: parsed.toString(), title: params.get("title") || "Original article", source: params.get("source") || parsed.hostname });
     } catch {
       setArticle(null);

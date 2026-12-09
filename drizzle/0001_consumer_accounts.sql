@@ -1,38 +1,40 @@
-CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY,
-  google_sub TEXT NOT NULL UNIQUE,
-  email TEXT NOT NULL,
-  name TEXT NOT NULL DEFAULT '',
-  title TEXT NOT NULL DEFAULT '',
-  photo TEXT NOT NULL DEFAULT '',
-  interests TEXT NOT NULL DEFAULT '[]',
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
-  last_seen_at INTEGER NOT NULL,
-  deleted_at INTEGER
+CREATE TABLE IF NOT EXISTS `user_events` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`user_id` text,
+	`anonymous_id` text,
+	`session_id` text,
+	`event_name` text NOT NULL,
+	`story_id` text,
+	`topic` text,
+	`properties` text DEFAULT '{}' NOT NULL,
+	`occurred_at` integer NOT NULL
 );
-CREATE INDEX IF NOT EXISTS users_email_idx ON users(email);
-CREATE INDEX IF NOT EXISTS users_last_seen_idx ON users(last_seen_at);
-
-CREATE TABLE IF NOT EXISTS user_saves (
-  user_id TEXT NOT NULL,
-  story_id TEXT NOT NULL,
-  story_json TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY (user_id, story_id)
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `events_time_idx` ON `user_events` (`occurred_at`);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `events_user_idx` ON `user_events` (`user_id`,`occurred_at`);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `events_name_idx` ON `user_events` (`event_name`,`occurred_at`);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS `user_saves` (
+	`user_id` text NOT NULL,
+	`story_id` text NOT NULL,
+	`story_json` text NOT NULL,
+	`created_at` integer NOT NULL,
+	PRIMARY KEY(`user_id`, `story_id`)
 );
-
-CREATE TABLE IF NOT EXISTS user_events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id TEXT,
-  anonymous_id TEXT,
-  session_id TEXT,
-  event_name TEXT NOT NULL,
-  story_id TEXT,
-  topic TEXT,
-  properties TEXT NOT NULL DEFAULT '{}',
-  occurred_at INTEGER NOT NULL
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS `users` (
+	`id` text PRIMARY KEY NOT NULL,
+	`google_sub` text NOT NULL,
+	`email` text NOT NULL,
+	`name` text DEFAULT '' NOT NULL,
+	`title` text DEFAULT '' NOT NULL,
+	`photo` text DEFAULT '' NOT NULL,
+	`interests` text DEFAULT '[]' NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	`last_seen_at` integer NOT NULL,
+	`deleted_at` integer
 );
-CREATE INDEX IF NOT EXISTS events_time_idx ON user_events(occurred_at);
-CREATE INDEX IF NOT EXISTS events_user_idx ON user_events(user_id, occurred_at);
-CREATE INDEX IF NOT EXISTS events_name_idx ON user_events(event_name, occurred_at);
+--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS `users_google_sub_unique` ON `users` (`google_sub`);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `users_email_idx` ON `users` (`email`);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `users_last_seen_idx` ON `users` (`last_seen_at`);

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import AnalyticsConsent from "./analytics-consent";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://intelflow.in"),
@@ -21,13 +22,13 @@ export const metadata: Metadata = {
     title: "IntelFlow — India’s Intelligent Daily Briefing",
     description: "Know what people are talking about — and why it matters — in five calmer minutes.",
     url: "/",
-    images: [{ url: "https://raw.githubusercontent.com/dmokariya/intelflow/main/public/og-intelflow.jpg", width: 1200, height: 630, alt: "IntelFlow — Know what matters" }],
+    images: [{ url: "/og-intelflow.jpg", width: 1200, height: 630, alt: "IntelFlow — Know what matters" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "IntelFlow — India’s Intelligent Daily Briefing",
     description: "Know what people are talking about — and why it matters — in five calmer minutes.",
-    images: ["https://raw.githubusercontent.com/dmokariya/intelflow/main/public/og-intelflow.jpg"],
+    images: ["/og-intelflow.jpg"],
   },
   icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }], shortcut: "/favicon.svg", apple: "/favicon.svg" },
 };
@@ -36,14 +37,5 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const structuredData = { "@context": "https://schema.org", "@type": "NewsMediaOrganization", name: "IntelFlow", url: "https://intelflow.in", logo: "https://intelflow.in/favicon.svg", parentOrganization: { "@type": "Organization", name: "Swarnim Capital" }, contactPoint: { "@type": "ContactPoint", email: "hello@swarnimcapital.com", contactType: "customer support", areaServed: "IN" } };
-  const googleTagManager = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-MFCTF4LX');`;
-  const googleAnalytics = `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-9JP9G1RWRY');`;
-  return <html lang="en-IN"><head><script async src="https://www.googletagmanager.com/gtag/js?id=G-9JP9G1RWRY" /><script dangerouslySetInnerHTML={{ __html: googleAnalytics }} /><script dangerouslySetInnerHTML={{ __html: googleTagManager }} /></head><body><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MFCTF4LX" height="0" width="0" style={{ display: "none", visibility: "hidden" }} /></noscript><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />{children}</body></html>;
+  return <html lang="en-IN"><head><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /></head><body>{children}<AnalyticsConsent /></body></html>;
 }

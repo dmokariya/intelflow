@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const shares = sqliteTable("shares", {
   id: text("id").primaryKey(),
@@ -23,3 +23,45 @@ export const shares = sqliteTable("shares", {
   sourceClicks: integer("source_clicks").notNull().default(0),
   contactClicks: integer("contact_clicks").notNull().default(0),
 });
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  googleSub: text("google_sub").notNull().unique(),
+  email: text("email").notNull(),
+  name: text("name").notNull().default(""),
+  title: text("title").notNull().default(""),
+  photo: text("photo").notNull().default(""),
+  interests: text("interests").notNull().default("[]"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  lastSeenAt: integer("last_seen_at").notNull(),
+  deletedAt: integer("deleted_at"),
+}, (table) => [
+  index("users_email_idx").on(table.email),
+  index("users_last_seen_idx").on(table.lastSeenAt),
+]);
+
+export const userSaves = sqliteTable("user_saves", {
+  userId: text("user_id").notNull(),
+  storyId: text("story_id").notNull(),
+  storyJson: text("story_json").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.storyId] }),
+]);
+
+export const userEvents = sqliteTable("user_events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id"),
+  anonymousId: text("anonymous_id"),
+  sessionId: text("session_id"),
+  eventName: text("event_name").notNull(),
+  storyId: text("story_id"),
+  topic: text("topic"),
+  properties: text("properties").notNull().default("{}"),
+  occurredAt: integer("occurred_at").notNull(),
+}, (table) => [
+  index("events_time_idx").on(table.occurredAt),
+  index("events_user_idx").on(table.userId, table.occurredAt),
+  index("events_name_idx").on(table.eventName, table.occurredAt),
+]);

@@ -2,7 +2,16 @@
 
 > Thirty public feeds clustered into one daily briefing where every story keeps its publisher, its date and a working link.
 
-**Status:** Maintained — live at [intelflow.in](https://intelflow.in); consumer direction released through 2026-08-17.
+**Status:** Maintained — live at [intelflow.in](https://intelflow.in); consumer direction rebuilt in August 2026, with a trust-and-correctness audit completed on 2026-12-09.
+
+## Repository work log
+
+- [`TODO.md`](TODO.md) — numbered open work and status.
+- [`DONE.md`](DONE.md) — completed items with verification evidence.
+- [`LATER.md`](LATER.md) — deliberately deferred work and why.
+- [`ARCHIVE.md`](ARCHIVE.md) — retired items and the audit snapshot.
+- [`DEPLOY.md`](DEPLOY.md) — how the Worker is built, deployed and migrated.
+- [`AGENTS.md`](AGENTS.md) — project maps, commands and data-honesty rules.
 
 ## The problem
 
@@ -16,7 +25,7 @@ The first version answered a different question: whether mutual fund distributor
 
 IntelFlow reads thirty public RSS and Atom sources — regulators, business press, world news, science and sport — clusters near-duplicate stories, tags them by interest, and writes a short extractive brief for each. The brief is the publisher's own description cut at 68 words. Nothing is rewritten, there is no model call, and every card links out.
 
-Readers browse as a guest, then optionally sign in with Google to keep saves and interests across devices. Saves, shares and topic choices write to a Cloudflare D1 database; the same database feeds a private admin dashboard with retention and share-conversion numbers.
+Readers browse as a guest, then optionally sign in with Google to keep saves and interests across devices. Signed-in saves and interests write to a Cloudflare D1 database; the consumer “Send” action creates a local image, while the hidden Pro studio is the only path that creates hosted share links. The same database feeds a private admin dashboard with retention and share-conversion numbers, which are identity-level proxies rather than unique-person counts.
 
 The distributor surfaces remain in the codebase — share records still carry ARN, EUIN and disclaimer fields — but they are out of the navigation, recorded in `PRODUCT_NOTES.md` rather than left to be discovered.
 
@@ -46,7 +55,7 @@ browser
 - `app/api/feed/route.ts` — source table with tiers and per-source item caps, keyword tag rules, impact scoring, near-duplicate clustering, and a category-balancing pass so the top of the feed is not five market stories.
 - `app/api/article-context/route.ts` + `lib/trusted-publishers.ts` — the only place the product fetches a news publisher page. Regulator documents use a tighter, separate allow-list of official domains.
 - `lib/share-store.ts` + `db/schema.ts` — share records, counters, revocation and expiry; owner tokens are stored as SHA-256 hashes.
-- `app/admin/page.tsx` + `app/api/admin/metrics/route.ts` — DAU/WAU/MAU, day-1 and day-7 retention, share conversion, topic affinity and per-user activity.
+- `app/admin/page.tsx` + `app/api/admin/metrics/route.ts` — DAU/WAU/MAU (identity-level proxies that merge guest and signed-in IDs when linked), day-1 and day-7 retention, share conversion, topic affinity and per-user activity.
 - `app/robots.ts`, `app/sitemap.ts`, `app/feed.xml/route.ts`, `public/llms.txt`, `public/.well-known/security.txt` — discovery surfaces; `/admin`, `/api/` and `/reader` are excluded from crawling.
 
 ## Engineering log
@@ -77,14 +86,14 @@ browser
 
 ## Hard problems and how I solved them
 
-- **Reading other people's articles without becoming an open proxy.** The context endpoint accepts only HTTPS URLs on a 24-domain allow-list of publishers and regulators, rejects credentials and non-443 ports, follows redirects manually for at most three hops with the same check on each hop, reads at most 1.5 MB with a 4.5-second timeout, and reports which extraction method worked (`article`, `metadata`, `paragraphs` or `unavailable`). Anything else returns an empty context, not a scrape. Result: briefs can be enriched without the server being usable to fetch arbitrary URLs.
-- **A share card is a claim about a source, so it cannot be client-authored.** The create endpoint re-checks the source URL against the allow-list, caps every text field, accepts only a base64 PNG under 900 KB inside a 1.5 MB body, and rejects cross-site requests by `Origin`. The image goes to KV with an expiry matching the link; the D1 insert carries the SHA-256 of a random owner token rather than the token. If the database write fails, the KV object is deleted. Links expire in 7, 30 or 90 days and can be revoked. Result: a shared card either points at an approved publisher or does not exist.
+- **Reading other people's articles without becoming an open proxy.** The context endpoint accepts only HTTPS URLs on a 28-domain allow-list of publishers and regulators, rejects credentials and non-443 ports, follows redirects manually for at most three fetches (two redirects) with the same check on each hop, reads at most 1.5 MB with a 4.5-second timeout, and reports which extraction method worked (`article`, `metadata`, `paragraphs` or `unavailable`). Anything else returns an empty context, not a scrape. Result: briefs can be enriched without the server being usable to fetch arbitrary URLs.
+- **A share card is a claim about a source, so the source is server-derived.** The create endpoint re-checks the source URL against the allow-list, derives the publisher name from that URL instead of trusting free text, caps every text field, accepts only a base64 PNG under 900 KB inside a 1.5 MB body, and rejects cross-site or missing-Origin requests. The image goes to KV with an expiry matching the link; the D1 insert carries the SHA-256 of a random owner token rather than the token. If the database write fails, the KV object is deleted. Links expire in 7, 30 or 90 days and can be revoked. The note, DO/DON’T and disclaimer remain written by the sharer and are labelled as such on the public page.
 - **Sign-in without running an auth server.** The client receives a Google ID token; the server verifies it against the token endpoint and checks the audience, subject, verified email and expiry before touching the database, then issues an `HttpOnly; Secure; SameSite=Lax` cookie clamped to the remaining token lifetime. Admin access is a separate server-side email allow-list. Account deletion removes saves, blanks the user row and anonymises events instead of deleting them, so metric history stays valid without keeping an identity. Result: no password storage, no long-lived session, and a delete that means something.
-- **Thirty feeds on every request.** The feed is fetched live on a cache-miss. Each fetch has a 5-second abort, reads at most 4 MB and returns a per-source health record (`live`, `empty`, `timeout`, `unavailable`) instead of failing the page. Stories older than seven days or dated more than a day ahead are dropped, duplicates are clustered by normalised title and token overlap inside a 72-hour window, the cluster count becomes a coverage badge, and a fixed category sequence fills the opening screen. Result: one dead publisher degrades one card, and the response reports how many sources were actually live.
+- **Thirty feeds, cached briefly.** The feed is fetched live into the Worker Cache API for a short window, so repeated page views do not all fan out to thirty publishers. Each fetch has a 5-second abort, reads at most 4 MB and returns a per-source health record (`live`, `empty`, `timeout`, `unavailable`) instead of failing the page. Stories older than seven days or dated more than a day ahead are dropped, duplicates are clustered by normalised title and token overlap inside a 72-hour window, the cluster count becomes a coverage badge, and a fixed category sequence fills the opening screen. Result: one dead publisher degrades one card, the response reports how many sources were actually live, and the first request in each cache window still pays the full fan-out cost.
 
 ## What it cost and what it returned
 
-- **Time:** 57 commits between 2026-07-20 and 2026-08-17 — four weeks, of which three went to the distributor workspace that the pivot then abandoned.
+- **Time:** 57 of the first 61 commits fall between 2026-07-20 and 2026-08-17 — four weeks, of which three went to the distributor workspace that the pivot then abandoned. The remaining four are later documentation and server-render work, plus the December audit.
 - **Money:** the Worker, D1 and KV bindings are configured in this repo, but billing is not. Actual hosting spend is unknown from the code.
 - **Revenue:** none. The trial gate states ₹399 a month and says in the same box that no payment is collected there; Pro access is an email request. No customer, subscription or payout exists in the repo, and what the product could earn is not projected here.
 - **Return:** one dead commercial hypothesis closed in three weeks, a working public reference for the rest of this portfolio, and a measurement layer that can answer day-1 and day-7 retention and share conversion from its own database.
@@ -96,7 +105,8 @@ Four rebuilds of one dashboard is a fast way to find out who the customer is not
 - I built three weeks of distributor tooling before asking a distributor to open it. The rebuild sequence on 2026-07-23 was evidence arriving late, not a design problem to be solved with another layout.
 - Attribution-first was the only durable idea in the first version and it was treated as a detail of the workspace. It should have been the pitch, and the workspace should have been the feature.
 - The distributor code is still in a public repository, half-hidden. Either the audience returns or the ARN/EUIN fields, client notes and content studio should be deleted; carrying them is a maintenance cost and a confusing read.
-- Ingestion still runs on the request path, so the product's freshness depends on a user's page load, and the OAuth client ID sits in source instead of Worker configuration. Both are shortcuts the first deploy took and the second deploy inherited.
+- Ingestion still runs on the request path (now behind a short cache), so the first request in a cache window still pays the full fan-out cost. A cron ingester remains the right next step.
+- The OAuth client ID still sits in source instead of Worker configuration. That is a shortcut the first deploy took and the second deploy inherited.
 
 ## Stack
 
@@ -107,12 +117,14 @@ Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, Drizzle 
 Requires Node.js 22.13 or newer.
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:3000
 npm run build
-npm test           # builds the Worker, then runs the rendered-HTML checks
+npm test           # builds the Worker, then runs rendered-HTML and audit-regression checks
 npm run lint
+npm run typecheck  # tsc --noEmit
+npm run audit      # npm audit --omit=dev
 npm run db:generate  # Drizzle migration from db/schema.ts
 ```
 
-The app expects a D1 binding named `DB` and a KV binding named `SHARE_IMAGES`; `ADMIN_EMAILS` (comma-separated) controls who can open `/admin`. Migration SQL lives in `drizzle/`, and the Worker routes for `intelflow.in` are declared in `vite.config.ts`. No secret values belong in the repository; local environment lives in ignored `.env*` files.
+The app expects a D1 binding named `DB` and a KV binding named `SHARE_IMAGES`; `ADMIN_EMAILS` (comma-separated) controls who can open `/admin`. Migration SQL lives in `drizzle/`: apply `0000_busy_famine.sql` and then `0001_consumer_accounts.sql` to a fresh D1 database. The 0001 migration is written with `IF NOT EXISTS` so it can also be applied to a database where the consumer tables were created manually. The Worker routes for `intelflow.in` are declared in `vite.config.ts`. No secret values belong in the repository; local environment lives in ignored `.env*` files.

@@ -1,9 +1,12 @@
 import { env } from "cloudflare:workers";
 import { currentUser, sessionCookie, verifyCredential } from "../../../../lib/user-auth";
+import { clientIp, rateLimit } from "../../../../lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const limit = await rateLimit(`signin:${clientIp(request)}`, 20, 60);
+  if (!limit.allowed) return Response.json({ error: "Too many sign-in attempts." }, { status: 429 });
   const body = await request.json().catch(() => ({})) as { credential?: string };
   const verified = await verifyCredential(body.credential || "");
   if (!verified) return Response.json({ error: "Google sign-in could not be verified." }, { status: 401 });
@@ -15,7 +18,9 @@ export async function POST(request: Request) {
     photo=CASE WHEN users.photo='' THEN excluded.photo ELSE users.photo END, updated_at=excluded.updated_at, last_seen_at=excluded.last_seen_at, deleted_at=NULL`)
     .bind(id, claims.sub, claims.email, claims.name || "", claims.picture || "", now, now, now).run();
   const row = await db.prepare("SELECT id, google_sub, email, name, title, photo, interests FROM users WHERE google_sub=?").bind(claims.sub).first<Record<string, string>>();
-  return Response.json({ profile: { id: row?.id, googleSub: row?.google_sub, email: row?.email, name: row?.name, title: row?.title, photo: row?.photo, interests: JSON.parse(row?.interests || "[]") } }, {
+  let interests: string[] = [];
+  try { const parsed = JSON.parse(row?.interests || "[]"); if (Array.isArray(parsed)) interests = parsed.filter((item): item is string => typeof item === "string"); } catch { interests = []; }
+  return Response.json({ profile: { id: row?.id, googleSub: row?.google_sub, email: row?.email, name: row?.name, title: row?.title, photo: row?.photo, interests } }, {
     headers: { "Set-Cookie": `${sessionCookie}=${encodeURIComponent(body.credential || "")}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${verified.maxAge}` },
   });
 }

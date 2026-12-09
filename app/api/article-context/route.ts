@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { trustedPublisherUrl } from "../../../lib/trusted-publishers";
+import { clientIp, rateLimit } from "../../../lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ function cleanText(value: string) {
 function conciseContext(value: string) {
   const text = cleanText(value).replace(/^(updated|published)\s*:?\s*/i, "");
   if (text.length < 35) return "";
-  const sentences = text.match(/[^.!?]+[.!?]+(?:[\"'’”)]*)|[^.!?]+$/g)?.map((item) => item.trim()) ?? [];
+  const sentences = text.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)?.map((item) => item.trim()) ?? [];
   const useful = sentences.filter((sentence) => sentence.length >= 45 && !/cookies?|subscribe|newsletter|sign in/i.test(sentence));
   const first = useful[0] || text;
   const second = useful[1];
@@ -135,6 +136,8 @@ async function fetchPublisherPage(initialUrl: URL) {
 }
 
 export async function GET(request: NextRequest) {
+  const limit = await rateLimit(`context:${clientIp(request)}`, 60, 60);
+  if (!limit.allowed) return NextResponse.json({ context: "", method: "unavailable" }, { status: 429, headers: { "Cache-Control": "no-store" } });
   const source = request.nextUrl.searchParams.get("url") || "";
   if (!trustedPublisherUrl(source)) return NextResponse.json({ context: "", method: "unavailable" }, { status: 400, headers: cacheHeaders });
   try {

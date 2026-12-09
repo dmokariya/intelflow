@@ -11,7 +11,7 @@ const feedbackLabels: Record<string,string> = { useful_story: "Found something u
 
 export default function AdminDashboard() {
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(""), [query, setQuery] = useState(""), [selectedEmail, setSelectedEmail] = useState("");
-  useEffect(() => { fetch("/api/admin/metrics", { cache: "no-store" }).then(async (response) => { if (!response.ok) throw new Error((await response.json()).error || "Unavailable"); return response.json(); }).then(setData).catch((reason) => setError(reason.message)); }, []);
+  useEffect(() => { fetch("/api/admin/metrics", { cache: "no-store" }).then(async (response) => { if (!response.ok) throw new Error(((await response.json()) as { error?: string }).error || "Unavailable"); return response.json() as Promise<Data>; }).then(setData).catch((reason) => setError(reason.message)); }, []);
   const filteredUsers = useMemo(() => (data?.users || []).filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(query.toLowerCase())), [data, query]);
   const filteredActions = useMemo(() => (data?.recent || []).filter((action) => !selectedEmail || action.user_email === selectedEmail), [data, selectedEmail]);
   if (error) return <main className="analytics-shell"><Link href="/">← IntelFlow</Link><h1>Audience dashboard</h1><p>{error}</p></main>;

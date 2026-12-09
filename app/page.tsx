@@ -21,19 +21,28 @@ declare global {
 }
 
 const googleClientId = "530840408871-o2dq3b2bfo4346n5at0i44f7oa526h44.apps.googleusercontent.com";
-const consumerResetVersion = 3;
+const consumerResetVersion = 4;
+
+function analyticsAllowed() {
+  if (typeof window === "undefined") return false;
+  try { return localStorage.getItem("intelflow:analytics-consent") === "granted"; } catch { return false; }
+}
 
 function trackEvent(name: string, parameters: Record<string, string | number | boolean> = {}) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !analyticsAllowed()) return;
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: name, ...parameters });
 }
 
 function productEvent(event: string, details: { storyId?: string | number; topic?: string; properties?: Record<string, unknown> } = {}) {
-  if (typeof window === "undefined") return;
-  const getId = (key: string) => { let value = sessionStorage.getItem(key); if (!value) { value = crypto.randomUUID(); sessionStorage.setItem(key, value); } return value; };
-  let anonymousId = localStorage.getItem("intelflow:anonymous-id"); if (!anonymousId) { anonymousId = crypto.randomUUID(); localStorage.setItem("intelflow:anonymous-id", anonymousId); }
-  void fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ event, anonymousId, sessionId: getId("intelflow:session-id"), storyId: details.storyId, topic: details.topic, properties: { platform: "web", ...(details.properties || {}) } }) }).catch(() => undefined);
+  if (typeof window === "undefined" || !analyticsAllowed()) return;
+  try {
+    const getId = (key: string) => { let value = sessionStorage.getItem(key); if (!value) { value = crypto.randomUUID(); sessionStorage.setItem(key, value); } return value; };
+    let anonymousId = localStorage.getItem("intelflow:anonymous-id"); if (!anonymousId) { anonymousId = crypto.randomUUID(); localStorage.setItem("intelflow:anonymous-id", anonymousId); }
+    void fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ event, anonymousId, sessionId: getId("intelflow:session-id"), storyId: details.storyId, topic: details.topic, properties: { platform: "web", ...(details.properties || {}) } }) }).catch(() => undefined);
+  } catch {
+    // Storage can be unavailable in private browsing; analytics must not break the app.
+  }
 }
 
 type Story = {
@@ -43,16 +52,17 @@ type Story = {
   source: string;
   sourceUrl: string;
   age: string;
-  readTime: string;
+  publishedAt?: string;
   tags: string[];
   image: string;
-  accent: string;
   coverage: number;
+  sourceTier?: number;
   category?: string;
   importance?: number;
   related?: Array<{ title: string; source: string; sourceUrl: string; age: string }>;
 };
 
+type SourceHealth = { name: string; status: string; count: number; responseMs: number };
 type FeedMood = "for-you" | "light" | "surprise" | "daily-seven";
 type StoryPreference = "more" | "less" | "hidden";
 type FeedPreferences = { stories: Record<string, StoryPreference>; sources: Record<string, "hidden">; tags: Record<string, number> };
@@ -74,7 +84,7 @@ type DistributorProfile = {
   brandColor: string;
   logo: string;
 };
-type PersonalProfile = { name: string; title: string; photo: string; email: string; googleSub: string };
+type PersonalProfile = { name: string; title: string; photo: string; email: string; googleSub: string; interests?: string[] };
 const defaultPersonalProfile: PersonalProfile = { name: "", title: "", photo: "", email: "", googleSub: "" };
 
 type TrialState = { startedAt: number; actions: number };
@@ -85,8 +95,8 @@ type CompanyImpact = {
   ticker: string;
   name: string;
   direction: "Potentially positive" | "Potentially negative" | "Mixed / conditional" | "Uncertain";
-  confidence: "High" | "Medium";
-  directness: "Direct company event" | "Sector read-through" | "Manually attached";
+  confidence: "Direct mention" | "Thematic mention";
+  directness: "Direct mention" | "Sector read-through" | "Manually attached";
   mechanism: string;
   verify: string;
   posture: "Watchlist" | "Wait for proof" | "Re-underwrite";
@@ -126,7 +136,7 @@ function getTrialStatus(trial: TrialState | null) {
   if (!trial) return { locked: false, day: 0, daysRemaining: trialDays, actionsRemaining: trialActions };
   const elapsedDays = Math.max(0, Math.floor((Date.now() - trial.startedAt) / 86_400_000));
   return {
-    locked: elapsedDays >= trialDays && trial.actions >= trialActions,
+    locked: elapsedDays >= trialDays || trial.actions >= trialActions,
     day: Math.min(trialDays, elapsedDays + 1),
     daysRemaining: Math.max(0, trialDays - elapsedDays),
     actionsRemaining: Math.max(0, trialActions - trial.actions),
@@ -144,10 +154,10 @@ const defaultDistributorProfile: DistributorProfile = {
 };
 
 const companyUniverse: CompanyProfile[] = [
-  { ticker: "RELIANCE", name: "Reliance Industries", sector: "Energy & diversified", aliases: ["reliance industries", "reliance"] },
+  { ticker: "RELIANCE", name: "Reliance Industries", sector: "Energy & diversified", aliases: ["reliance industries", "reliance industries limited", "ril"] },
   { ticker: "ONGC", name: "ONGC", sector: "Oil & gas", aliases: ["oil and natural gas corporation", "ongc"] },
   { ticker: "IOC", name: "Indian Oil", sector: "Oil marketing", aliases: ["indian oil corporation", "indian oil", "ioc"] },
-  { ticker: "INTERGLOBE", name: "InterGlobe Aviation", sector: "Aviation", aliases: ["interglobe aviation", "indigo airlines", "indigo"] },
+  { ticker: "INTERGLOBE", name: "InterGlobe Aviation", sector: "Aviation", aliases: ["interglobe aviation", "indigo airlines"] },
   { ticker: "ASIANPAINT", name: "Asian Paints", sector: "Paints", aliases: ["asian paints"] },
   { ticker: "GLENMARK", name: "Glenmark Pharmaceuticals", sector: "Pharma", aliases: ["glenmark pharmaceuticals", "glenmark pharma", "glenmark"] },
   { ticker: "SUNPHARMA", name: "Sun Pharmaceutical", sector: "Pharma", aliases: ["sun pharmaceutical", "sun pharma"] },
@@ -186,17 +196,20 @@ function getCompanyImpacts(story: Story, manualTickers: string[] = []) {
     if (!impacts.some((item) => item.ticker === impact.ticker)) impacts.push(impact);
   };
   const containsAny = (...terms: string[]) => terms.some((term) => text.includes(term));
-  const containsAlias = (alias: string) => alias.length > 4 ? text.includes(alias) : new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text);
+  const containsAlias = (alias: string) => {
+    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(text);
+  };
 
   companyUniverse.forEach((company) => {
     if (!company.aliases.some(containsAlias)) return;
     const pharmaRegulatory = company.sector === "Pharma" && containsAny("usfda", "u.s. fda", "fda approval", "regulatory approval", "drug approval", "gets nod");
     add(companyImpact(company, pharmaRegulatory ? {
-      direction: "Potentially positive", confidence: "High", directness: "Direct company event",
+      direction: "Potentially positive", confidence: "Direct mention", directness: "Direct mention",
       mechanism: "The reported regulatory milestone may support a product opportunity, subject to launch timing and commercial significance.",
       verify: "Confirm the exact product, entity, market size, competition and launch status in the company or exchange filing.", posture: "Wait for proof",
     } : {
-      direction: "Uncertain", confidence: "High", directness: "Direct company event",
+      direction: "Uncertain", confidence: "Direct mention", directness: "Direct mention",
       mechanism: "The company is named directly, but the earnings or valuation effect cannot be established from the headline alone.",
       verify: "Check the original filing, affected financial line item, management commentary and whether the market has already reacted.", posture: "Re-underwrite",
     }));
@@ -206,37 +219,37 @@ function getCompanyImpacts(story: Story, manualTickers: string[] = []) {
     const reliance = companyByTicker("RELIANCE");
     const ongc = companyByTicker("ONGC");
     const interglobe = companyByTicker("INTERGLOBE");
-    if (reliance) add(companyImpact(reliance, { direction: "Mixed / conditional", confidence: "Medium", directness: "Sector read-through", mechanism: "Upstream realisations, refining margins and petrochemical spreads can move in different directions.", verify: "Check crude direction, refining and product spreads, inventory effects and management commentary.", posture: "Watchlist" }));
-    if (ongc) add(companyImpact(ongc, { direction: "Potentially positive", confidence: "Medium", directness: "Sector read-through", mechanism: "Sustained higher crude can support upstream realisations, subject to policy and production variables.", verify: "Check realised prices, production, windfall taxes or subsidy exposure and the duration of the move.", posture: "Watchlist" }));
-    if (interglobe) add(companyImpact(interglobe, { direction: "Potentially negative", confidence: "Medium", directness: "Sector read-through", mechanism: "Aviation turbine fuel is a material operating cost, although fares, hedging and demand can offset part of the pressure.", verify: "Check ATF prices, fare environment, capacity, hedging and management guidance.", posture: "Watchlist" }));
+    if (reliance) add(companyImpact(reliance, { direction: "Mixed / conditional", confidence: "Thematic mention", directness: "Sector read-through", mechanism: "Upstream realisations, refining margins and petrochemical spreads can move in different directions.", verify: "Check crude direction, refining and product spreads, inventory effects and management commentary.", posture: "Watchlist" }));
+    if (ongc) add(companyImpact(ongc, { direction: "Potentially positive", confidence: "Thematic mention", directness: "Sector read-through", mechanism: "Sustained higher crude can support upstream realisations, subject to policy and production variables.", verify: "Check realised prices, production, windfall taxes or subsidy exposure and the duration of the move.", posture: "Watchlist" }));
+    if (interglobe) add(companyImpact(interglobe, { direction: "Potentially negative", confidence: "Thematic mention", directness: "Sector read-through", mechanism: "Aviation turbine fuel is a material operating cost, although fares, hedging and demand can offset part of the pressure.", verify: "Check ATF prices, fare environment, capacity, hedging and management guidance.", posture: "Watchlist" }));
   }
 
   if (containsAny("repo rate", "interest rate", "rate cut", "rate hike", "liquidity", "rbi policy")) {
-    ["HDFCBANK", "BAJFINANCE"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Medium", directness: "Sector read-through", mechanism: "Funding costs, loan growth, deposit competition and margins can respond differently to a rate or liquidity change.", verify: "Check the official policy, transmission timing, asset-liability mix and management margin guidance.", posture: "Watchlist" })); });
+    ["HDFCBANK", "BAJFINANCE"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Thematic mention", directness: "Sector read-through", mechanism: "Funding costs, loan growth, deposit competition and margins can respond differently to a rate or liquidity change.", verify: "Check the official policy, transmission timing, asset-liability mix and management margin guidance.", posture: "Watchlist" })); });
   }
 
   if (containsAny("rupee", "dollar", "currency", "us technology spending", "global technology spending", "it spending")) {
-    ["TCS", "INFY"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Medium", directness: "Sector read-through", mechanism: "Export revenue translation may benefit from currency moves, while client budgets and hedging determine the operating effect.", verify: "Check constant-currency growth, deal commentary, cross-currency impact and hedging disclosures.", posture: "Watchlist" })); });
+    ["TCS", "INFY"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Thematic mention", directness: "Sector read-through", mechanism: "Export revenue translation may benefit from currency moves, while client budgets and hedging determine the operating effect.", verify: "Check constant-currency growth, deal commentary, cross-currency impact and hedging disclosures.", posture: "Watchlist" })); });
   }
 
   if (containsAny("electric vehicle", "ev sales", "vehicle demand", "auto sales", "emission norms")) {
-    ["TATAMOTORS", "M&M"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Medium", directness: "Sector read-through", mechanism: "Demand, product mix, incentives and transition costs may affect volumes and margins differently.", verify: "Check model-level volumes, incentives, battery costs, market share and margin guidance.", posture: "Watchlist" })); });
+    ["TATAMOTORS", "M&M"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Thematic mention", directness: "Sector read-through", mechanism: "Demand, product mix, incentives and transition costs may affect volumes and margins differently.", verify: "Check model-level volumes, incentives, battery costs, market share and margin guidance.", posture: "Watchlist" })); });
   }
 
   if (containsAny("renewable energy", "power demand", "electricity demand", "solar capacity", "power tariff")) {
-    ["NTPC", "TATAPOWER"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Medium", directness: "Sector read-through", mechanism: "Capacity additions, utilisation, tariffs and financing costs determine whether the theme becomes an earnings driver.", verify: "Check commissioned capacity, project returns, tariff orders, fuel availability and debt funding.", posture: "Watchlist" })); });
+    ["NTPC", "TATAPOWER"].forEach((ticker) => { const company = companyByTicker(ticker); if (company) add(companyImpact(company, { direction: "Mixed / conditional", confidence: "Thematic mention", directness: "Sector read-through", mechanism: "Capacity additions, utilisation, tariffs and financing costs determine whether the theme becomes an earnings driver.", verify: "Check commissioned capacity, project returns, tariff orders, fuel availability and debt funding.", posture: "Watchlist" })); });
   }
 
   manualTickers.forEach((ticker) => {
     const company = companyByTicker(ticker);
     if (company && !impacts.some((impact) => impact.ticker === ticker)) add(companyImpact(company, {
-      direction: "Uncertain", confidence: "Medium", directness: "Manually attached",
+      direction: "Uncertain", confidence: "Thematic mention", directness: "Manually attached",
       mechanism: "A distributor attached this company for further research; IntelFlow has not inferred a directional effect.",
       verify: "Document the transmission channel and verify it against an official company or exchange disclosure.", posture: "Wait for proof",
     }));
   });
 
-  return impacts.sort((a, b) => Number(b.confidence === "High") - Number(a.confidence === "High")).slice(0, 4);
+  return impacts.sort((a, b) => Number(b.confidence === "Direct mention") - Number(a.confidence === "Direct mention")).slice(0, 4);
 }
 
 function impactSummary(impact: CompanyImpact) {
@@ -259,7 +272,7 @@ function buildDailyDeskActions(stories: Story[]) {
   if (/(repo rate|interest rate|rate cut|rate hike|rbi policy|liquidity)/.test(text)) add({ id: "news-rates", title: "Check rate and liquidity transmission", reason: "Review funding costs, margins, credit demand and the timing of policy transmission.", newsTriggered: true });
   if (stories.some((story) => story.tags.includes("US"))) add({ id: "news-us", title: "Note the India link from US news", reason: "Identify whether the channel is currency, rates, demand, technology spending or sentiment.", newsTriggered: true });
   if (/(usfda|u\.s\. fda|fda approval|drug approval|gets nod)/.test(text)) add({ id: "news-pharma", title: "Confirm the pharma filing", reason: "Verify the product, company entity, launch status, market opportunity and competition.", newsTriggered: true });
-  if (stories.some((story) => getCompanyImpacts(story).some((impact) => impact.confidence === "High"))) add({ id: "news-company", title: "Verify direct company events", reason: "Check the exchange filing and identify the first financial line item that could change.", newsTriggered: true });
+  if (stories.some((story) => getCompanyImpacts(story).some((impact) => impact.confidence === "Direct mention"))) add({ id: "news-company", title: "Verify direct company references", reason: "Check the exchange filing and identify the first financial line item that could change.", newsTriggered: true });
   return actions.slice(0, 9);
 }
 
@@ -283,120 +296,18 @@ const interests = [
   ["Entertainment", "Entertainment", "▷"],
 ] as const;
 
-const demoStories: Story[] = [
-  {
-    id: 1,
-    title: "India's digital economy enters a new phase of practical AI adoption",
-    summary:
-      "Indian companies are moving artificial intelligence from experiments into everyday operations. Banking, retail and software firms are focusing on smaller, task-specific systems that can show measurable gains while keeping sensitive data under tighter control.",
-    source: "Technology briefing",
-    sourceUrl: "https://www.meity.gov.in/",
-    age: "18 min ago",
-    readTime: "1 min brief",
-    tags: ["AI", "India", "Business"],
-    image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=82",
-    accent: "#7756ff",
-    coverage: 8,
-  },
-  {
-    id: 2,
-    title: "Markets look to earnings quality as investors weigh the next move",
-    summary:
-      "Investors are looking beyond headline growth and paying closer attention to margins, cash generation and management guidance. Analysts expect company-specific results to matter more than broad market momentum during the coming sessions.",
-    source: "Markets desk",
-    sourceUrl: "https://www.bseindia.com/",
-    age: "42 min ago",
-    readTime: "1 min brief",
-    tags: ["Markets", "Business", "India"],
-    image: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=82",
-    accent: "#ef8e32",
-    coverage: 12,
-  },
-  {
-    id: 3,
-    title: "A new generation of launch systems is reshaping access to space",
-    summary:
-      "Reusable rockets and smaller launch vehicles are reducing turnaround times for satellite missions. The shift is opening more opportunities for climate monitoring, communications and scientific research while intensifying competition among launch providers.",
-    source: "Science briefing",
-    sourceUrl: "https://www.nasa.gov/news/",
-    age: "1 hr ago",
-    readTime: "1 min brief",
-    tags: ["Science", "Technology", "World"],
-    image: "https://images.unsplash.com/photo-1517976547714-720226b864c1?auto=format&fit=crop&w=1200&q=82",
-    accent: "#2876ea",
-    coverage: 6,
-  },
-  {
-    id: 4,
-    title: "Indian startups focus on sustainable growth after the funding reset",
-    summary:
-      "Founders are putting profitability, customer retention and disciplined expansion ahead of growth at any cost. Early-stage activity remains healthy, but investors are asking for clearer economics before backing larger rounds.",
-    source: "Startup briefing",
-    sourceUrl: "https://www.startupindia.gov.in/",
-    age: "2 hrs ago",
-    readTime: "1 min brief",
-    tags: ["Startups", "Business", "India"],
-    image: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=82",
-    accent: "#13a37f",
-    coverage: 9,
-  },
-  {
-    id: 5,
-    title: "Cricket teams turn to match-up data ahead of a packed season",
-    summary:
-      "Coaching teams are using ball-by-ball patterns to plan batting orders, bowling changes and field placements. Data is increasingly shaping preparation, though captains still need to adapt quickly when pitch and weather conditions change.",
-    source: "Sports briefing",
-    sourceUrl: "https://www.bcci.tv/",
-    age: "3 hrs ago",
-    readTime: "1 min brief",
-    tags: ["Cricket", "Sports", "India"],
-    image: "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=82",
-    accent: "#db3153",
-    coverage: 5,
-  },
-  {
-    id: 6,
-    title: "Preventive healthcare shifts toward simpler everyday signals",
-    summary:
-      "Health programmes are placing greater emphasis on sleep, movement, nutrition and regular screening rather than isolated interventions. Researchers caution that consumer devices can support awareness but should not replace clinical diagnosis.",
-    source: "Health briefing",
-    sourceUrl: "https://www.who.int/india",
-    age: "4 hrs ago",
-    readTime: "1 min brief",
-    tags: ["Health", "Science", "India"],
-    image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=82",
-    accent: "#02a7b5",
-    coverage: 7,
-  },
-  {
-    id: 7,
-    title: "Cities rethink mobility around shorter, cleaner daily journeys",
-    summary: "Urban planners are connecting public transport, cycling and walkable neighbourhoods to reduce congestion. The strongest projects treat last-mile access as part of the main network rather than leaving commuters to solve it themselves.",
-    source: "India briefing", sourceUrl: "https://mohua.gov.in/", age: "5 hrs ago", readTime: "1 min brief",
-    tags: ["India", "Technology", "Health"], image: "https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=1200&q=82", accent: "#ef5b3d", coverage: 4,
-  },
-  {
-    id: 8,
-    title: "Open-source software gains ground in critical digital infrastructure",
-    summary: "Organisations are adopting open tools to improve portability and reduce dependence on individual vendors. Security teams say transparent code helps scrutiny, but dependable maintenance and rapid patching remain essential.",
-    source: "Technology briefing", sourceUrl: "https://www.meity.gov.in/", age: "6 hrs ago", readTime: "1 min brief",
-    tags: ["Technology", "Business", "World"], image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=82", accent: "#1677c8", coverage: 6,
-  },
-  {
-    id: 9,
-    title: "Scientists map new ways to protect water during extreme weather",
-    summary: "Research teams are combining satellite observations with local measurements to predict floods and droughts earlier. Better forecasts can help authorities manage reservoirs and issue targeted warnings, provided information reaches communities in time.",
-    source: "Science briefing", sourceUrl: "https://www.imd.gov.in/", age: "7 hrs ago", readTime: "1 min brief",
-    tags: ["Science", "India", "World"], image: "https://images.unsplash.com/photo-1437482078695-73f5ca6c96e2?auto=format&fit=crop&w=1200&q=82", accent: "#0097a7", coverage: 5,
-  },
-  {
-    id: 10,
-    title: "Streaming platforms place bigger bets on distinctive local stories",
-    summary: "Entertainment services are expanding regional-language catalogues as audiences respond to stories rooted in specific places. Producers are balancing wider distribution with the need to retain the voice and cultural detail that made each project compelling.",
-    source: "Culture briefing", sourceUrl: "https://mib.gov.in/", age: "8 hrs ago", readTime: "1 min brief",
-    tags: ["Entertainment", "Business", "India"], image: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=82", accent: "#a63fb1", coverage: 7,
-  },
-];
+const emptyStory: Story = {
+  id: 0,
+  title: "No live story available",
+  summary: "The live feed is unavailable. Retry the feed before creating or sharing content.",
+  source: "IntelFlow",
+  sourceUrl: "https://intelflow.in/",
+  age: "Unavailable",
+  tags: [],
+  image: "/brand/story-placeholder.svg",
+  coverage: 0,
+  sourceTier: 0,
+};
 
 const storage = {
   get<T>(key: string, fallback: T): T {
@@ -409,9 +320,40 @@ const storage = {
     }
   },
   set(key: string, value: unknown) {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
   },
 };
+
+function resizePhoto(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    if (!file.type.startsWith("image/")) { reject(new Error("Choose an image file.")); return; }
+    if (file.size > 8 * 1024 * 1024) { reject(new Error("Choose an image smaller than 8 MB.")); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("The image could not be read."));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("The image could not be decoded."));
+      image.onload = () => {
+        const max = 512;
+        const scale = Math.min(1, max / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) { reject(new Error("The image could not be resized.")); return; }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      image.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function imageFrom(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => { const image = new Image(); image.crossOrigin = "anonymous"; image.onload = () => resolve(image); image.onerror = reject; image.src = url; });
@@ -448,7 +390,10 @@ async function createShareImage(story: Story, profile: PersonalProfile) {
   }
   context.fillStyle = "#fff"; context.font = "800 40px Arial"; wrapCanvasText(context, profile.name, 330, identityY + 84, 620, 48, 2);
   context.fillStyle = "#aeb8c7"; context.font = "600 25px Arial"; wrapCanvasText(context, profile.title || "Sharing what matters", 330, identityY + 160, 620, 34, 2);
-  context.fillStyle = "#667085"; context.font = "700 18px Arial"; context.fillText("NEWS WORTH SHARING · INTELFLOW.IN", 78, 1282);
+  context.fillStyle = "#667085"; context.font = "700 18px Arial";
+  let sourceHost = "intelflow.in";
+  try { sourceHost = new URL(story.sourceUrl).hostname.replace(/^www\./, ""); } catch { sourceHost = "intelflow.in"; }
+  context.fillText(`PUBLISHER EXCERPT · ${sourceHost.toUpperCase().slice(0, 36)} · INTELFLOW.IN`, 78, 1282);
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image creation failed")), "image/png"));
 }
 
@@ -462,7 +407,10 @@ export default function Home() {
   const [proTab, setProTab] = useState<ProTab>("desk");
   const [studioTool, setStudioTool] = useState<StudioTool>("note");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [feedStories, setFeedStories] = useState<Story[]>(demoStories);
+  const [feedStories, setFeedStories] = useState<Story[]>([]);
+  const [feedState, setFeedState] = useState<"loading" | "live" | "error">("loading");
+  const [feedError, setFeedError] = useState("");
+  const [savedSnapshots, setSavedSnapshots] = useState<Story[]>(() => storage.get("intelflow:saved-stories", []));
   const [trial, setTrial] = useState<TrialState | null>(null);
   const [profile, setProfile] = useState<DistributorProfile>(defaultDistributorProfile);
   const [personalProfile, setPersonalProfile] = useState<PersonalProfile>(defaultPersonalProfile);
@@ -476,6 +424,8 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState("");
   const [activeSources, setActiveSources] = useState(0);
+  const [contributingSources, setContributingSources] = useState(0);
+  const [sourceHealth, setSourceHealth] = useState<SourceHealth[]>([]);
   const [sourceCount, setSourceCount] = useState(0);
   const [companyWatchlist, setCompanyWatchlist] = useState<string[]>([]);
   const [manualCompanyLinks, setManualCompanyLinks] = useState<ManualCompanyLinks>({});
@@ -488,6 +438,7 @@ export default function Home() {
         .forEach((key) => localStorage.removeItem(key));
       sessionStorage.removeItem("intelflow:session-id");
       storage.set("intelflow:consumer-reset-version", consumerResetVersion);
+      setSavedSnapshots([]);
     }
     setOnboarded(storage.get("intelflow:onboarded", false));
     const freshInterests = ["India", "World", "Entertainment", "Technology", "Sports", "Health"];
@@ -547,21 +498,34 @@ export default function Home() {
       const response = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
       if (!response.ok) return;
       const result = await response.json() as { profile: PersonalProfile };
-      setPersonalProfile((current) => { const next = { ...result.profile, title: current.title, photo: current.photo || result.profile.photo }; storage.set("intelflow:personal-profile", next); return next; });
+      applyServerProfile(result.profile);
       void loadPersistentSaves();
       productEvent("signed_in", { properties: { provider: "google" } });
       setPersonalOpen(true); trackEvent("google_sign_in", { method: "google" });
     }});
-    document.head.append(script); return () => script.remove();
+    document.head.appendChild(script); return () => { script.remove(); };
   }, []);
 
   useEffect(() => {
-    fetch("/api/auth/google", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((result: { profile?: PersonalProfile } | null) => {
+    fetch("/api/auth/google", { cache: "no-store" }).then((response) => response.ok ? response.json() as Promise<{ profile?: PersonalProfile }> : null).then((result: { profile?: PersonalProfile } | null) => {
       if (!result?.profile) return;
-      setPersonalProfile((current) => { const next = { ...result.profile!, title: current.title, photo: current.photo || result.profile!.photo }; storage.set("intelflow:personal-profile", next); return next; });
+      applyServerProfile(result.profile);
       void loadPersistentSaves();
     }).catch(() => undefined);
   }, []);
+
+  function applyServerProfile(serverProfile: PersonalProfile) {
+    setPersonalProfile((current) => {
+      const next = { ...serverProfile, title: current.title || serverProfile.title, photo: current.photo || serverProfile.photo };
+      storage.set("intelflow:personal-profile", next);
+      return next;
+    });
+    if (Array.isArray(serverProfile.interests) && serverProfile.interests.length) {
+      setSelected(serverProfile.interests);
+      storage.set("intelflow:interests", serverProfile.interests);
+      storage.set("intelflow:interest-version", 2);
+    }
+  }
 
   async function loadPersistentSaves() {
     const response = await fetch("/api/saves", { cache: "no-store" });
@@ -571,7 +535,12 @@ export default function Home() {
     if (!stories.length) return;
     const ids = stories.map((story) => story.id);
     setBookmarks((current) => { const next = Array.from(new Set([...current, ...ids])); storage.set("intelflow:bookmarks", next); return next; });
-    setFeedStories((current) => { const known = new Set(current.map((story) => story.id)); return [...current, ...stories.filter((story) => !known.has(story.id))]; });
+    setSavedSnapshots((current) => {
+      const known = new Set(current.map((story) => String(story.id)));
+      const next = [...current, ...stories.filter((story) => !known.has(String(story.id)))];
+      storage.set("intelflow:saved-stories", next);
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -586,18 +555,26 @@ export default function Home() {
 
   function loadFeed(force = false) {
     setRefreshing(true);
+    setFeedState((current) => current === "live" ? "live" : "loading");
+    setFeedError("");
     fetch(`/api/feed${force ? `?refresh=${Date.now()}` : ""}`, { cache: force ? "no-store" : "default" })
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Feed unavailable")))
-      .then((data: { stories?: Story[]; generatedAt?: string; activeSources?: number; sources?: number }) => {
-        if (data.stories?.length) {
-          setFeedStories(data.stories);
-          if (force) setFeedSessionSeed((value) => value + 1);
-        }
+      .then((response) => response.ok ? response.json() as Promise<{ stories?: Story[]; generatedAt?: string; activeSources?: number; contributingSources?: number; sourceHealth?: SourceHealth[]; sources?: number }> : Promise.reject(new Error("Feed unavailable")))
+      .then((data: { stories?: Story[]; generatedAt?: string; activeSources?: number; contributingSources?: number; sourceHealth?: SourceHealth[]; sources?: number }) => {
+        if (!Array.isArray(data.stories)) throw new Error("Feed response was incomplete");
+        setFeedStories(data.stories);
+        if (Array.isArray(data.sourceHealth)) setSourceHealth(data.sourceHealth);
+        setFeedState(data.stories.length === 0 && (data.activeSources || 0) === 0 ? "error" : "live");
+        if (!data.stories.length && (data.activeSources || 0) === 0) setFeedError("No news source responded. Try again in a moment.");
+        if (force) setFeedSessionSeed((value) => value + 1);
         if (data.generatedAt) setLastUpdated(new Date(data.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
         if (typeof data.activeSources === "number") setActiveSources(data.activeSources);
+        if (typeof data.contributingSources === "number") setContributingSources(data.contributingSources);
         if (typeof data.sources === "number") setSourceCount(data.sources);
       })
-      .catch(() => undefined)
+      .catch((error: unknown) => {
+        setFeedState("error");
+        setFeedError(error instanceof Error ? error.message : "Feed unavailable");
+      })
       .finally(() => setRefreshing(false));
   }
 
@@ -644,6 +621,9 @@ export default function Home() {
     storage.set("intelflow:interests", next);
     storage.set("intelflow:interest-version", 2);
     productEvent("interests_updated", { properties: { interests: next, interest_count: next.length } });
+    if (personalProfile.googleSub) {
+      void fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ interests: next }) }).catch(() => undefined);
+    }
   }
 
   function finishOnboarding() {
@@ -655,16 +635,36 @@ export default function Home() {
     navigate("feed");
   }
 
+  function skipOnboarding() {
+    storage.set("intelflow:onboarded", true);
+    storage.set("intelflow:interests", selected);
+    trackEvent("onboarding_skipped", { interest_count: selected.length });
+    setOnboarded(true);
+    navigate("feed");
+  }
+
   function toggleBookmark(id: number) {
-    setBookmarks((current) => {
-      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-      if (!current.includes(id)) trackEvent("story_bookmarked", { item_id: String(id) });
-      storage.set("intelflow:bookmarks", next);
-      const story = feedStories.find((item) => item.id === id);
-      productEvent(next.includes(id) ? "story_saved" : "story_unsaved", { storyId: id, topic: story?.tags[0] });
-      if (personalProfile.googleSub && story) void fetch(`/api/saves${next.includes(id) ? "" : `?storyId=${id}`}`, { method: next.includes(id) ? "POST" : "DELETE", headers: { "Content-Type": "application/json" }, body: next.includes(id) ? JSON.stringify({ story }) : undefined });
-      return next;
+    const isSaved = bookmarks.includes(id);
+    const story = feedStories.find((item) => item.id === id) || savedSnapshots.find((item) => item.id === id);
+    const next = isSaved ? bookmarks.filter((item) => item !== id) : [...bookmarks, id];
+    setBookmarks(next);
+    storage.set("intelflow:bookmarks", next);
+    setSavedSnapshots((current) => {
+      const nextSnapshots = isSaved
+        ? current.filter((item) => item.id !== id)
+        : story && !current.some((item) => item.id === id) ? [...current, story] : current;
+      storage.set("intelflow:saved-stories", nextSnapshots);
+      return nextSnapshots;
     });
+    if (!isSaved) trackEvent("story_bookmarked", { item_id: String(id) });
+    productEvent(isSaved ? "story_unsaved" : "story_saved", { storyId: id, topic: story?.tags[0] });
+    if (personalProfile.googleSub && story) {
+      void fetch(`/api/saves${isSaved ? `?storyId=${id}` : ""}`, {
+        method: isSaved ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: isSaved ? undefined : JSON.stringify({ story }),
+      }).catch(() => undefined);
+    }
   }
 
   function toggleCompanyWatch(ticker: string) {
@@ -739,18 +739,26 @@ export default function Home() {
   async function shareStory(story: Story) {
     if (!personalProfile.name) { setPersonalOpen(true); productEvent("share_started", { storyId: story.id, topic: story.tags[0], properties: { login_required: true } }); return; }
     productEvent("share_started", { storyId: story.id, topic: story.tags[0] });
-    const image = await createShareImage(story, personalProfile);
-    const file = new File([image], "intelflow-story.png", { type: "image/png" });
-    trackEvent("story_image_created", { item_id: String(story.id) });
-    if (navigator.share && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: story.title, text: `${story.title} · ${story.source}` }); productEvent("share_completed", { storyId: story.id, topic: story.tags[0] }); return; }
-    const link = document.createElement("a"); link.href = URL.createObjectURL(image); link.download = "intelflow-story.png"; link.click(); window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    productEvent("share_downloaded", { storyId: story.id, topic: story.tags[0] });
+    try {
+      const image = await createShareImage(story, personalProfile);
+      const file = new File([image], "intelflow-story.png", { type: "image/png" });
+      trackEvent("story_image_created", { item_id: String(story.id) });
+      if (typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: story.title, text: `${story.title} · ${story.source}\n${story.sourceUrl}` });
+        productEvent("share_completed", { storyId: story.id, topic: story.tags[0] });
+        return;
+      }
+      const link = document.createElement("a"); link.href = URL.createObjectURL(image); link.download = "intelflow-story.png"; link.click(); window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      productEvent("share_downloaded", { storyId: story.id, topic: story.tags[0] });
+    } catch {
+      window.alert("The share image could not be created. Please try again.");
+    }
   }
 
   function openGoogleLogin() { window.google?.accounts.id.prompt(); }
-  function savePersonalProfile(next: PersonalProfile) { setPersonalProfile(next); storage.set("intelflow:personal-profile", next); if(next.googleSub)void fetch("/api/account",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...next,interests:selected})}); productEvent("profile_updated"); }
-  async function signOut(){await fetch("/api/auth/google",{method:"DELETE"});setPersonalProfile(defaultPersonalProfile);storage.set("intelflow:personal-profile",defaultPersonalProfile);productEvent("signed_out");setPersonalOpen(false);}
-  async function deleteAccount(){if(!window.confirm("Delete your IntelFlow account, saved stories and personal profile?"))return;productEvent("account_deleted");await fetch("/api/account",{method:"DELETE"});setPersonalProfile(defaultPersonalProfile);setBookmarks([]);storage.set("intelflow:personal-profile",defaultPersonalProfile);storage.set("intelflow:bookmarks",[]);setPersonalOpen(false);}
+  function savePersonalProfile(next: PersonalProfile) { setPersonalProfile(next); storage.set("intelflow:personal-profile", next); if(next.googleSub)void fetch("/api/account",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...next,interests:selected})}).then((response)=>{if(!response.ok)window.alert("Your profile was saved on this device, but the account copy could not be updated. The photo may be too large.");}).catch(()=>undefined); productEvent("profile_updated"); }
+  async function signOut(){await fetch("/api/auth/google",{method:"DELETE"});setPersonalProfile(defaultPersonalProfile);storage.set("intelflow:personal-profile",defaultPersonalProfile);setBookmarks([]);setSavedSnapshots([]);storage.set("intelflow:bookmarks",[]);storage.set("intelflow:saved-stories",[]);productEvent("signed_out");setPersonalOpen(false);}
+  async function deleteAccount(){if(!window.confirm("Delete your IntelFlow account, saved stories and personal profile?"))return;productEvent("account_deleted");await fetch("/api/account",{method:"DELETE"});setPersonalProfile(defaultPersonalProfile);setBookmarks([]);setSavedSnapshots([]);storage.set("intelflow:personal-profile",defaultPersonalProfile);storage.set("intelflow:bookmarks",[]);storage.set("intelflow:saved-stories",[]);setPersonalOpen(false);}
 
   if (!ready) return (
     <main className="loading-shell" aria-label="Loading IntelFlow">
@@ -791,7 +799,10 @@ export default function Home() {
         </section>
         <footer className="onboarding-footer">
           <span>{selected.length} selected</span>
-          <button disabled={selected.length < 3} onClick={finishOnboarding}>Start my brief <span>→</span></button>
+          <div>
+            <button type="button" className="onboarding-skip" onClick={skipOnboarding}>Skip for now</button>
+            <button disabled={selected.length < 3} onClick={finishOnboarding}>Start my brief <span>→</span></button>
+          </div>
         </footer>
       </main>
     );
@@ -813,6 +824,7 @@ export default function Home() {
             <strong>{personalProfile.name || "Your IntelFlow"}</strong>
             <span>Personal details and your public sharing profile.</span>
             <button onClick={() => { setMenuOpen(false); setPersonalOpen(true); }}>Personal details</button>
+            <button onClick={() => { setFeedPreferences(emptyFeedPreferences); storage.set("intelflow:feed-preferences", emptyFeedPreferences); setMenuOpen(false); }}>Reset hidden stories</button>
             <div className="profile-menu-links">
               <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/disclosure">Disclosure</Link><Link href="/contact">Contact</Link>
             </div>
@@ -828,16 +840,30 @@ export default function Home() {
 
       <div className="app-main">
 
+      {page !== "pro" && (
+        <div className={`feed-status ${feedState} ${refreshing ? "refreshing" : ""}`} role="status" title={sourceHealth.filter((source) => source.status !== "live").map((source) => `${source.name}: ${source.status}`).join("\n") || undefined}>
+          <span>
+            {feedState === "loading" ? "Loading live sources…" : feedState === "error" ? (feedStories.length ? `Refresh failed. Showing the last successful briefing${lastUpdated ? ` from ${lastUpdated}` : ""}.` : "Live feed unavailable. Headlines below are not shown until a source responds.") : `${activeSources || 0} of ${sourceCount || 30} sources live${contributingSources ? ` · ${contributingSources} contributing` : ""}${sourceHealth.some((source) => source.status !== "live") ? ` · ${sourceHealth.filter((source) => source.status !== "live").length} failed` : ""}${lastUpdated ? ` · updated ${lastUpdated}` : ""}`}
+          </span>
+          {feedState === "error" && <button type="button" onClick={() => loadFeed(true)}>Retry</button>}
+        </div>
+      )}
+
       {(page === "feed" || page === "explore" || page === "saved") && (
         <ConsumerHub
           page={page}
           stories={rankedStories}
-          savedStories={feedStories.filter((story) => bookmarks.includes(story.id))}
+          savedStories={Array.from(new Map([...savedSnapshots, ...feedStories.filter((story) => bookmarks.includes(Number(story.id)))].map((story) => [String(story.id), story])).values())}
           bookmarks={bookmarks}
           interests={selected}
           activeTopic={activeTag}
           refreshing={refreshing}
           lastUpdated={lastUpdated}
+          feedState={feedState}
+          feedError={feedError}
+          activeSources={activeSources}
+          contributingSources={contributingSources}
+          sourceCount={sourceCount}
           onRefresh={() => { productEvent("feed_refreshed", { properties: { viewed_count: viewedStories.length } }); loadFeed(true); }}
           onNavigate={navigate}
           onChooseTopic={chooseTopic}
@@ -860,7 +886,7 @@ export default function Home() {
   );
 }
 
-function ConsumerHub({ page, stories, savedStories, bookmarks, interests, activeTopic, refreshing, lastUpdated, feedMood, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests }: {
+function ConsumerHub({ page, stories, savedStories, bookmarks, interests, activeTopic, refreshing, lastUpdated, feedState, feedError, activeSources, contributingSources, sourceCount, feedMood, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests }: {
   page: AppPage;
   stories: Story[];
   savedStories: Story[];
@@ -869,6 +895,11 @@ function ConsumerHub({ page, stories, savedStories, bookmarks, interests, active
   activeTopic: string;
   refreshing: boolean;
   lastUpdated: string;
+  feedState: "loading" | "live" | "error";
+  feedError: string;
+  activeSources: number;
+  contributingSources: number;
+  sourceCount: number;
   onRefresh: () => void;
   onNavigate: (page: AppPage) => void;
   onChooseTopic: (topic: string) => void;
@@ -891,16 +922,17 @@ function ConsumerHub({ page, stories, savedStories, bookmarks, interests, active
   if (page === "explore") return <section className="consumer-surface explore-surface">
     <header className="consumer-heading"><span>EXPLORE</span><h1>Follow your curiosity.</h1><p>Choose a lane when you want it. Your main feed stays uncluttered.</p></header>
     <div className="topic-pills" aria-label="Topics you follow">{interests.map((topic) => <button key={topic} className={activeTopic === topic ? "active" : ""} onClick={() => onChooseTopic(topic)}>{topic}</button>)}</div>
+    {!topicGroups.length && <div className="consumer-empty"><span>◌</span><h2>{feedState === "loading" ? "Checking live sources…" : "No topic stories yet."}</h2><p>Try another interest or open your main feed.</p><button onClick={() => onNavigate("feed")}>Go to your flow</button></div>}
     <div className="topic-hubs">{topicGroups.map(({ topic, stories: groupStories }) => <section key={topic} className="topic-hub"><div><span>{topic}</span><button onClick={() => onChooseTopic(topic)}>Open →</button></div>{groupStories.map((story) => <MiniStory key={story.id} story={story} saved={bookmarks.includes(story.id)} onSave={() => onToggleBookmark(story.id)} onOpen={() => openStoryArc(story)} />)}</section>)}</div>
     {storyArc && <StoryArc story={storyArc} onClose={() => setStoryArc(null)} onShare={onShare} />}
   </section>;
 
   return <section className="consumer-surface">
-    {page === "feed" && <header className="feed-heading"><div><span>{activeTopic === "For you" ? "YOUR FLOW" : activeTopic.toUpperCase()}</span><h1>Keep scrolling.<br />Keep up.</h1><p>{lastUpdated ? `Updated ${lastUpdated}` : "Fresh stories, with the noise turned down."}</p><p className="feed-byline">By <a href="https://www.mokariya.com">Dinesh Mokariya</a></p></div><button className={refreshing ? "is-refreshing" : ""} onClick={onRefresh} disabled={refreshing} aria-label="Refresh stories">↻</button></header>}
+    {page === "feed" && <header className="feed-heading"><div><span>{activeTopic === "For you" ? "YOUR FLOW" : activeTopic.toUpperCase()}</span><h1>Keep scrolling.<br />Keep up.</h1><p>{lastUpdated ? `Updated ${lastUpdated} · ${activeSources || 0}/${sourceCount || 30} sources live${contributingSources ? ` · ${contributingSources} contributing` : ""}` : "Fresh stories, with the noise turned down."}</p><p className="feed-byline">By <a href="https://www.mokariya.com">Dinesh Mokariya</a></p></div><button className={refreshing ? "is-refreshing" : ""} onClick={onRefresh} disabled={refreshing} aria-label="Refresh stories">↻</button></header>}
     {page === "saved" && <header className="feed-heading"><div><span>YOUR LIBRARY</span><h1>Worth keeping.</h1><p>Stories you saved to return to.</p></div></header>}
     {page === "feed" && <div className="feed-mode-row"><div className="feed-moods" aria-label="Choose feed mode">{([["for-you","For You"],["light","Light & Trending"],["surprise","Surprise Me"],["daily-seven","Daily 7"]] as Array<[FeedMood,string]>).map(([value,label]) => <button key={value} className={feedMood === value ? "active" : ""} onClick={() => { onMoodChange(value); productEvent("feed_mode_changed", { properties: { mode: value } }); }}>{label}</button>)}</div><button className="edit-interests" onClick={() => setInterestsOpen(true)}>＋ Edit interests</button></div>}
     {page === "feed" && feedMood === "daily-seven" && <div className="daily-seven-progress"><strong>Your Daily 7</strong><span>Seven worthwhile stories. A clear finish.</span></div>}
-    {!currentStories.length ? <div className="consumer-empty"><span>☆</span><h2>Nothing here yet.</h2><p>Save a story that you want to revisit.</p><button onClick={() => onNavigate("feed")}>Go to your flow</button></div> : <div className="consumer-feed">{currentStories.map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => onToggleBookmark(story.id)} onOpen={() => openStoryArc(story)} onShare={() => void onShare(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>}
+    {!currentStories.length ? <div className="consumer-empty"><span>☆</span><h2>{feedState === "loading" ? "Checking live sources…" : feedState === "error" ? "The live feed is unavailable." : page === "saved" ? "Nothing saved yet." : "No stories match this view."}</h2><p>{feedState === "error" ? feedError || "The publishers did not respond. Try again in a moment." : page === "saved" ? "Save a story and it will appear here, even after it leaves the daily feed." : "Choose another topic or refresh the briefing."}</p>{feedState === "error" ? <button onClick={onRefresh}>Retry</button> : <button onClick={() => onNavigate("feed")}>Go to your flow</button>}</div> : <div className="consumer-feed">{currentStories.map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => onToggleBookmark(story.id)} onOpen={() => openStoryArc(story)} onShare={() => void onShare(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>}
     {page === "feed" && feedMood === "daily-seven" && currentStories.length > 0 && <div className="daily-seven-finish"><span>✓</span><strong>You’re caught up.</strong><p>Come back later for a fresh seven.</p></div>}
     {page !== "saved" && <button className="discover-more" onClick={() => onNavigate("explore")}>Explore your topics <span>→</span></button>}
     {page === "feed" && !feedbackSent && <aside className="scroll-feedback"><div><span>ONE QUICK QUESTION</span><strong>What made you stop scrolling?</strong></div><div>{[["useful_story","Found something useful"],["caught_up","I’m caught up"],["repetitive","Too repetitive"],["not_relevant","Not relevant"]].map(([value,label]) => <button key={value} onClick={() => submitFeedback(value)}>{label}</button>)}</div></aside>}
@@ -912,47 +944,54 @@ function ConsumerHub({ page, stories, savedStories, bookmarks, interests, active
 function InterestEditor({ selected, onClose, onSave }: { selected: string[]; onClose: () => void; onSave: (interests: string[]) => void }) {
   const [draft, setDraft] = useState(selected);
   const toggle = (tag: string) => setDraft((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]);
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
   return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="interest-editor" role="dialog" aria-modal="true" aria-label="Edit your interests"><header><div><span>PERSONALISE YOUR FEED</span><h2>What are you curious about?</h2><p>Choose at least three. You can change these whenever you like.</p></div><button className="arc-close" onClick={onClose} aria-label="Close interest editor">×</button></header><div className="interest-editor-grid">{interests.map(([tag,label,icon]) => <button key={tag} className={draft.includes(tag) ? "selected" : ""} onClick={() => toggle(tag)} aria-pressed={draft.includes(tag)}><span>{icon}</span><strong>{label}</strong><i>{draft.includes(tag) ? "✓" : "+"}</i></button>)}</div><footer><span>{draft.length} selected</span><button disabled={draft.length < 3} onClick={() => onSave(draft)}>Save interests</button></footer></aside></div>;
 }
 
 function ConsumerStory({ story, index, saved, onSave, onOpen, onShare, onPreference }: { story: Story; index: number; saved: boolean; onSave: () => void; onOpen: () => void; onShare: () => void; onPreference: (preference: StoryPreference | "hide-source") => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return <article className={`consumer-story ${index === 0 ? "featured" : ""}`}>
-    <button className="story-media" onClick={onOpen} aria-label={`Understand ${story.title}`}><img src={story.image} alt="" loading={index > 2 ? "lazy" : "eager"} /><span>{story.tags[0] || "Now"}</span></button>
-    <div className="consumer-copy"><div className="consumer-meta"><span>{story.source}</span><i /><span>{story.age}</span>{story.coverage > 1 && <span>{story.coverage} sources</span>}<div className="story-controls"><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button><button onClick={() => setMenuOpen((value) => !value)} aria-label="Tune this story" aria-expanded={menuOpen}>•••</button>{menuOpen && <div className="story-preference-menu">{[["more","More like this"],["less","Less like this"],["hidden","Hide story"],["hide-source",`Hide ${story.source}`]].map(([value,label]) => <button key={value} onClick={() => { onPreference(value as StoryPreference | "hide-source"); setMenuOpen(false); }}>{label}</button>)}</div>}</div></div><h2><Link onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0], properties: { placement: "headline" } })} href={`/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`}>{story.title}</Link></h2><p>{story.summary}</p><div className="why-matters"><span>WHY IT MATTERS</span><p>{shortStoryContext(story)}</p></div><footer><button onClick={onOpen}>Catch me up <span>+</span></button><a onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] })} href={`/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`}>Read source ↗</a><button onClick={onShare} aria-label={`Create and send a story image for ${story.title}`}>Send ↗</button></footer></div>
+    <button className="story-media" onClick={onOpen} aria-label={`Understand ${story.title}`}><img src={story.image} alt={story.title} loading={index > 2 ? "lazy" : "eager"} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span>{story.tags[0] || "Now"}</span></button>
+    <div className="consumer-copy"><div className="consumer-meta"><span>{story.source}{story.sourceTier === 3 ? " · Official" : ""}</span><i /><span title={story.publishedAt || undefined}>{story.age}{story.publishedAt ? ` · ${publishedLabel(story.publishedAt)}` : ""}</span>{story.coverage > 1 && <span>{story.coverage} reports</span>}<div className="story-controls"><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button><button onClick={() => setMenuOpen((value) => !value)} aria-label="Tune this story" aria-expanded={menuOpen}>•••</button>{menuOpen && <div className="story-preference-menu">{[["more","More like this"],["less","Less like this"],["hidden","Hide story"],["hide-source",`Hide ${story.source}`]].map(([value,label]) => <button key={value} onClick={() => { onPreference(value as StoryPreference | "hide-source"); setMenuOpen(false); }}>{label}</button>)}</div>}</div></div><h2><Link onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0], properties: { placement: "headline" } })} href={`/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`}>{story.title}</Link></h2><p>{story.summary}</p><footer><button onClick={onOpen}>Catch me up <span>+</span></button><a onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] })} href={`/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`}>Read source ↗</a><button onClick={onShare} aria-label={`Create and send a story image for ${story.title}`}>Send ↗</button></footer></div>
   </article>;
 }
 
 function MiniStory({ story, saved, onSave, onOpen }: { story: Story; saved: boolean; onSave: () => void; onOpen: () => void }) {
-  return <article className="mini-story"><button onClick={onOpen}><img src={story.image} alt="" /><span>{story.title}</span></button><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button></article>;
+  return <article className="mini-story"><button onClick={onOpen}><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span>{story.title}</span></button><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button></article>;
 }
 
 function StoryArc({ story, onClose, onShare }: { story: Story; onClose: () => void; onShare: (story: Story) => Promise<void> }) {
   const readerUrl = `/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`;
-  return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="story-arc" role="dialog" aria-modal="true" aria-label="Catch me up"><header><div><span>CATCH ME UP · {story.tags.slice(0, 2).join(" · ")}</span><small>{story.coverage > 1 ? `${story.coverage} reports grouped` : story.source} · {story.age}</small></div><button className="arc-close" onClick={onClose} aria-label="Close story context">×</button></header><div className="arc-layout"><div className="arc-lead"><img src={story.image} alt="" /><h2>{story.title}</h2><p className="arc-summary">{story.summary}</p></div><section className="arc-insight"><div><span>IN PLAIN ENGLISH</span><p>{shortStoryContext(story)}</p></div><div><span>WHAT CHANGED</span><p>This report arrived {story.age.toLowerCase()}. {story.coverage > 1 ? `${story.coverage} related reports are grouped here, reducing repeated versions in your feed.` : "This is the first report currently grouped around this development."}</p></div><div><span>COVERAGE</span><p>{story.related?.length ? story.related.map((item) => `${item.source}: ${item.title}`).join(" · ") : `${story.source} is the attributed publisher for the information currently available.`}</p></div><div><span>WHAT REMAINS OPEN</span><p>Details may change as responses and primary documents emerge. Use the original coverage before treating the development as settled.</p></div></section></div><footer><Link href={readerUrl}>Read the full source ↗</Link><button onClick={() => void onShare(story)}>Send as image</button></footer></aside></div>;
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
+  return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="story-arc" role="dialog" aria-modal="true" aria-label="Catch me up"><header><div><span>CATCH ME UP · {story.tags.slice(0, 2).join(" · ")}</span><small>{story.coverage > 1 ? `${story.coverage} reports grouped` : story.source} · {story.age}{story.publishedAt ? ` · ${publishedLabel(story.publishedAt)}` : ""}</small></div><button className="arc-close" onClick={onClose} aria-label="Close story context">×</button></header><div className="arc-layout"><div className="arc-lead"><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><h2>{story.title}</h2><p className="arc-summary">{story.summary}</p></div><section className="arc-insight"><div><span>COVERAGE</span><p>{story.related?.length ? story.related.map((item) => `${item.source}: ${item.title}`).join(" · ") : `${story.source} is the attributed publisher for the information currently available.`}</p></div><div><span>WHAT REMAINS OPEN</span><p>Details may change as responses and primary documents emerge. Use the original coverage before treating the development as settled.</p></div></section></div><footer><Link href={readerUrl}>Read the full source ↗</Link><button onClick={() => void onShare(story)}>Send as image</button></footer></aside></div>;
 }
 
 function PersonalDetails({ profile, onClose, onSave, onGoogleLogin, onSignOut, onDelete }: { profile: PersonalProfile; onClose: () => void; onSave: (profile: PersonalProfile) => void; onGoogleLogin: () => void; onSignOut: () => void; onDelete: () => void }) {
   const [draft, setDraft] = useState(profile);
-  const uploadPhoto = (file?: File) => { if (!file) return; const reader = new FileReader(); reader.onload = () => setDraft((current) => ({ ...current, photo: String(reader.result || "") })); reader.readAsDataURL(file); };
+  const uploadPhoto = (file?: File) => {
+    if (!file) return;
+    void resizePhoto(file)
+      .then((photo) => setDraft((current) => ({ ...current, photo })))
+      .catch((error: unknown) => window.alert(error instanceof Error ? error.message : "The image could not be used."));
+  };
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
   return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="personal-details" role="dialog" aria-modal="true" aria-label="Personal details"><button className="arc-close" onClick={onClose} aria-label="Close personal details">×</button><span>YOUR SHARING PROFILE</span><h2>Put your name on the story.</h2><p>Use your Google photo or upload one. It appears prominently on images you share.</p>{!profile.googleSub && <button className="google-login" onClick={onGoogleLogin}><b>G</b> Continue with Google</button>}<label className="profile-photo-upload">{draft.photo ? <img src={draft.photo} alt="Your profile" /> : <strong>{draft.name.slice(0, 1) || "+"}</strong>}<input type="file" accept="image/*" onChange={(event) => uploadPhoto(event.target.files?.[0])} /><span>Change photo</span></label><label>Full name<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Your name" /></label><label>Title or role<input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="e.g. Curious citizen" /></label><button className="profile-save" disabled={!draft.name.trim()} onClick={() => { onSave(draft); onClose(); }}>Save personal details</button>{profile.googleSub&&<div className="account-actions"><button onClick={onSignOut}>Sign out</button><button onClick={onDelete}>Delete account</button></div>}</aside></div>;
 }
 
 function Brand() {
   return <Link className="brand editorial-brand" href="/" aria-label="IntelFlow home"><img className="brand-mark" src="/brand/intelflow-mark.svg" alt="" /><span className="brand-lockup"><span className="wordmark">Intel<strong>Flow</strong></span><small>NEWS THAT MOVES</small></span></Link>;
-}
-
-function topicColor(tag: string) {
-  return ({ AI: "#6550b8", India: "#bf563d", US: "#244d75", Markets: "#08745c", Economy: "#a16d20", Regulation: "#6e4d85", "Personal Finance": "#207a65", Energy: "#9a6b1f", Technology: "#256b91", Business: "#a66f1b", Startups: "#a94c7e", World: "#354a70", Science: "#277e86", Health: "#b44c65", Cricket: "#43763f", Sports: "#a9612a", Entertainment: "#87528d" } as Record<string, string>)[tag] || "#594b82";
-}
-
-function StoryCompanyImpact({ story, manualTickers, watchedTickers }: { story: Story; manualTickers: string[]; watchedTickers: string[] }) {
-  const impacts = getCompanyImpacts(story, manualTickers);
-  const financeRelevant = story.tags.some((tag) => ["Markets", "Business", "India", "Regulation", "Personal Finance", "Economy", "Energy", "US"].includes(tag));
-  if (!impacts.length && !financeRelevant) return null;
-  if (!impacts.length) return <details className="story-impact-card empty-impact" aria-label={`Company impact for ${story.title}`}><summary><span>◆ COMPANY IMPACT</span><strong>No reliable listed-company match</strong><i>Details ＋</i></summary><div className="story-impact-detail"><p>IntelFlow will not force a weak connection. Attach a company only if you can explain the transmission channel and verify it from a primary source.</p><Link href={`/?view=pro&tab=desk&impact=${story.id}#company-impact`}>Attach a company in Research tools →</Link></div></details>;
-  const watched = impacts.filter((impact) => watchedTickers.includes(impact.ticker)).length;
-  return <details className="story-impact-card" aria-label={`Company impact for ${story.title}`}><summary><span>◆ COMPANY IMPACT</span><strong>{impacts[0].ticker} · {impacts[0].direction}</strong><i>Details ＋</i></summary><div className="story-impact-detail"><small>{impacts[0].confidence} confidence · {impacts[0].directness}</small><p>{impacts[0].mechanism}</p><div><span>{impacts.map((impact) => `${watchedTickers.includes(impact.ticker) ? "★ " : ""}${impact.ticker}`).join(" · ")}</span><Link href={`/?view=pro&tab=desk&impact=${story.id}#company-impact`}>{watched ? `${watched} watched · ` : ""}Open research tools →</Link></div></div></details>;
 }
 
 function selectMorningFive(stories: Story[]) {
@@ -1008,7 +1047,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
   const [quickStatus, setQuickStatus] = useState("");
   const [attachStoryId, setAttachStoryId] = useState(String(stories[0]?.id || ""));
   const [attachTicker, setAttachTicker] = useState(companyUniverse[0].ticker);
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const [completedDeskActions, setCompletedDeskActions] = useState<string[]>(() => storage.get(`intelflow:daily-desk:${todayKey}`, []));
   const contextCache = useRef(new Map<string, string>());
   const [articleContext, setArticleContext] = useState<{ storyId: number; text: string; status: "loading" | "article" | "fallback" }>({
@@ -1018,7 +1057,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
   });
   const morningFive = selectMorningFive(stories);
   const practiceStories = stories.filter((story) => story.tags.some((tag) => ["Markets", "Regulation", "Personal Finance", "US", "Economy"].includes(tag))).slice(0, 6);
-  const activeStudioStory = studioStory || stories[0] || demoStories[0];
+  const activeStudioStory = studioStory || stories[0] || emptyStory;
   const activeCompanyImpact = getCompanyImpacts(activeStudioStory, manualCompanyLinks[String(activeStudioStory.id)])[0] || null;
   const resolvedArticleContext = articleContext.storyId === activeStudioStory.id ? articleContext.text : shortStoryContext(activeStudioStory);
   const articleContextStatus = articleContext.storyId === activeStudioStory.id ? articleContext.status : "loading";
@@ -1034,7 +1073,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
       if (requested) return requested;
       const watched = Number(b.impacts.some((impact) => companyWatchlist.includes(impact.ticker))) - Number(a.impacts.some((impact) => companyWatchlist.includes(impact.ticker)));
       if (watched) return watched;
-      return Number(b.impacts[0].confidence === "High") - Number(a.impacts[0].confidence === "High");
+      return Number(b.impacts[0].confidence === "Direct mention") - Number(a.impacts[0].confidence === "Direct mention");
     })
     .slice(0, 6);
   const trialProgress = trialStatus.locked ? "Trial complete" : [trialStatus.daysRemaining ? `${trialStatus.daysRemaining} day${trialStatus.daysRemaining === 1 ? "" : "s"} left` : "Time requirement complete", trialStatus.actionsRemaining ? `${trialStatus.actionsRemaining} output${trialStatus.actionsRemaining === 1 ? "" : "s"} left` : "Output allowance used"].join(" · ");
@@ -1103,6 +1142,10 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
   }
 
   function allowOutput() {
+    if (activeStudioStory.id === 0) {
+      trackEvent("pro_output_blocked_no_story", {});
+      return false;
+    }
     if (!trialStatus.locked) return true;
     trackEvent("pro_trial_limit_reached", { actions_used: trial?.actions || 0, trial_day: trialStatus.day });
     return false;
@@ -1138,6 +1181,8 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
 
   useEffect(() => {
     setDraft(buildClientNote(activeStudioStory, profile, resolvedArticleContext, includeCompanyImpact ? activeCompanyImpact : null));
+  // The ticker is the stable key; the full object is rebuilt on each render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStudioStory, profile, resolvedArticleContext, includeCompanyImpact, activeCompanyImpact?.ticker]);
 
   async function copyNote() {
@@ -1152,6 +1197,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
   async function createNoteShare() {
     if (!allowOutput()) return;
     setNoteShareStatus("Creating your branded link…");
+    productEvent("share_started", { storyId: activeStudioStory.id, topic: activeStudioStory.tags[0], properties: { format: "hosted_link" } });
     try {
       const canvas = document.createElement("canvas");
       const template: SocialTemplate = activeStudioStory.tags.includes("Regulation") ? "regulatory" : activeStudioStory.tags.includes("Markets") ? "market" : "signal";
@@ -1162,17 +1208,12 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
       const share = await publishHostedShare(activeStudioStory, shareContext, profile, blob, shareExpiry);
       saveOwnedShare(share);
       recordTrialAction("share_link_created");
+      productEvent("share_completed", { storyId: activeStudioStory.id, topic: activeStudioStory.tags[0], properties: { format: "hosted_link" } });
       trackEvent("share_link_created", { item_id: String(activeStudioStory.id), expires_in_days: shareExpiry, format: "written" });
       setNoteShareStatus("Branded link created. Copy or open it below.");
     } catch (error) {
       setNoteShareStatus(error instanceof Error ? error.message : "The share link could not be created.");
     }
-  }
-
-  function openClientNote(story: Story, entryPoint: string) {
-    trackEvent("client_note_created", { item_id: String(story.id), entry_point: entryPoint });
-    setStudioStory(story);
-    navigateTab("studio", story, "note");
   }
 
   function openSocialCard(story: Story, entryPoint: string) {
@@ -1197,7 +1238,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
   }
 
   async function shareQuickImage() {
-    if (!quickDrawer || !allowOutput()) return;
+    if (!quickDrawer || quickDrawer.story.id === 0 || !allowOutput()) return;
     setQuickStatus("Preparing image…");
     try {
       const canvas = document.createElement("canvas");
@@ -1207,7 +1248,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) { setQuickStatus("Image could not be prepared."); return; }
       const file = new File([blob], `intelflow-${story.id}.png`, { type: "image/png" });
-      const canNativeShare = Boolean(navigator.share && navigator.canShare?.({ files: [file] }));
+      const canNativeShare = typeof navigator.share === "function" && Boolean(navigator.canShare?.({ files: [file] }));
       if (canNativeShare) await navigator.share({ files: [file], title: story.title });
       else downloadSocialCard(blob, file.name);
       recordTrialAction("dashboard_quick_image");
@@ -1233,13 +1274,14 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
         <div><span className="pro-kicker">INTELFLOW DASHBOARD · {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}</span><h1>{tab === "desk" ? `Good morning${profile.name ? `, ${profile.name.split(" ")[0]}` : ""}.` : tab === "studio" ? "Create client-ready content." : tab === "regulators" ? "Compliance intelligence." : "Distributor settings."}</h1><p>{tab === "desk" ? "Three priorities, five essential stories and your next client action." : tab === "studio" ? "One source-backed workspace for notes, images and share links." : tab === "regulators" ? "Official updates, document briefs and verified reminders." : "Identity and disclaimers stored only on this device."}</p></div>
         <div className="workspace-head-actions">{!trial && <button type="button" onClick={startTrial}>Activate 7-day trial</button>}<span className={`pro-status ${trialStatus.locked ? "locked" : ""}`}>{!trial ? "TRIAL READY" : trialStatus.locked ? "TRIAL COMPLETE" : `TRIAL DAY ${trialStatus.day}`}</span></div>
       </header>
+      {!stories.length && <div className="feed-status error"><span>No live stories are available, so Pro output is disabled. Open the feed, refresh it, then return here.</span><Link href="/?view=feed">Open feed</Link></div>}
       {trial && <div className={`trial-meter ${trialStatus.locked ? "locked" : ""}`}><div><span>LOCAL TRIAL</span><strong>{trialProgress}</strong></div><p>Usage is stored only on this browser. News and official regulator access remain free.</p></div>}
       {trialStatus.locked && <section className="trial-upgrade-banner"><div><span>CONTINUE WITH INTELFLOW PRO</span><h2>Your trial is complete.</h2><p>Client-content copying, image generation and exports are paused. The briefing and regulator sources remain available.</p></div><div><strong>₹399<small>/month</small></strong><a href="mailto:hello@swarnimcapital.com?subject=IntelFlow%20Pro%20early%20access" onClick={() => trackEvent("pro_upgrade_clicked", { placement: "trial_gate" })}>Request Pro access →</a><small>Early-access request only. No payment is collected here.</small></div></section>}
       {tab === "desk" && <div className="unified-desk dashboard-home">
         <section className="mfd-overview" aria-label="Today at a glance">
           <div className="mfd-overview-copy"><span><i /> LIVE DISTRIBUTOR DESK</span><h2>Your workday, already prioritised.</h2><p>Start with the five developments most useful for client conversations. Act only where there is a clear reason.</p></div>
           <div className="mfd-overview-metrics">
-            <article><i className="metric-news">01</i><div><strong>{morningFive.length || Math.min(stories.length, 5)}</strong><span>priority signals</span><small>Selected for this morning</small></div></article>
+            <article><i className="metric-news">01</i><div><strong>{morningFive.length || Math.min(stories.length, 5)}</strong><span>ranked signals</span><small>Selected for this morning</small></div></article>
             <article><i className="metric-regulator">02</i><div><strong>{regulatorUpdates.length}</strong><span>regulator updates</span><small>{regulatorHealth.filter((source) => source.status === "live").length}/5 official sources live</small></div></article>
             <article><i className="metric-action">03</i><div><strong>{dailyDeskActions.length - completedDeskActions.filter((id) => dailyDeskActions.some((action) => action.id === id)).length}</strong><span>actions remaining</span><small>{completedDeskActions.filter((id) => dailyDeskActions.some((action) => action.id === id)).length} completed today</small></div></article>
           </div>
@@ -1247,7 +1289,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
 
         <div className="mfd-workspace">
           <section className="mfd-implications">
-            <header><div><span className="pro-kicker">YOUR MORNING 5</span><h2>Today’s practical implications</h2><p>What happened, why it matters and the safest useful client response.</p></div><Link href="/?view=feed">View all news →</Link></header>
+            <header><div><span className="pro-kicker">YOUR MORNING 5</span><h2>Today’s ranked briefing</h2><p>Publisher excerpts, source links and the safest useful client response. Ranking is a keyword/freshness heuristic, not editorial judgement.</p></div><Link href="/?view=feed">View all news →</Link></header>
             <div className="implication-head" aria-hidden="true"><span>Priority</span><span>Development and context</span><span>Client response</span></div>
             <div>{(morningFive.length ? morningFive : stories.slice(0, 5)).map((story, index) => {
               const impact = getCompanyImpacts(story, manualCompanyLinks[String(story.id)])[0];
@@ -1260,7 +1302,7 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
           </section>
 
           <aside className="mfd-action-column">
-            <section className="mfd-primary-action"><span className="pro-kicker">NEXT BEST ACTION</span><i>✎</i><h2>Prepare one useful client update.</h2><p>The lead story is selected. Write a short note first; switch to an image inside the same workspace if needed.</p><button type="button" onClick={() => openQuickDrawer(morningFive[0] || stories[0] || demoStories[0], "note")}>Create client update <span>→</span></button></section>
+            <section className="mfd-primary-action"><span className="pro-kicker">NEXT BEST ACTION</span><i>✎</i><h2>Prepare one useful client update.</h2><p>The lead story is selected. Write a short note first; switch to an image inside the same workspace if needed.</p><button type="button" onClick={() => openQuickDrawer(morningFive[0] || stories[0] || emptyStory, "note")}>Create client update <span>→</span></button></section>
 
             <DailyClientDigest stories={morningFive.length ? morningFive : stories.slice(0, 5)} updates={regulatorUpdates} profile={profile} locked={trialStatus.locked} onOutput={recordTrialAction} />
 
@@ -1270,12 +1312,12 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
           </aside>
         </div>
 
-        <details className="dashboard-deep-dive" id="company-impact" defaultOpen={Boolean(requestedImpactId)}>
+        <details className="dashboard-deep-dive" id="company-impact">
           <summary><div><span className="pro-kicker">RESEARCH WORKSPACE</span><strong>Company Impact and manual connections</strong><small>Open only when you need the full transmission analysis.</small></div><i>Open research tools ＋</i></summary>
           <section className="company-impact-hub">
-            <header className="impact-hub-hero"><div><span className="pro-kicker">NEWS-TO-COMPANY RESEARCH</span><h2>Company Impact</h2><p>Understand why a headline may matter, what financial variable to inspect and what still needs proof. These are research prompts—not recommendations.</p></div><div><strong>{impactQueue.length}</strong><span>live connections</span><small>{companyWatchlist.length} watched locally</small></div></header>
+            <header className="impact-hub-hero"><div><span className="pro-kicker">NEWS-TO-COMPANY RESEARCH</span><h2>Company Impact</h2><p>Keyword-based research prompts, not analysis or recommendations. “Direct mention” means the name appears in the headline or excerpt; “thematic mention” means a sector theme matched. Verify every connection against a primary filing.</p></div><div><strong>{impactQueue.length}</strong><span>live connections</span><small>{companyWatchlist.length} watched locally</small></div></header>
             <div className="impact-attach-bar"><div><strong>Attach an article manually</strong><span>Add a company only when you can explain the connection.</span></div><select aria-label="Article to attach" value={attachStoryId} onChange={(event) => setAttachStoryId(event.target.value)}>{stories.slice(0, 40).map((story) => <option key={story.id} value={story.id}>{story.title}</option>)}</select><select aria-label="Company to attach" value={attachTicker} onChange={(event) => setAttachTicker(event.target.value)}>{companyUniverse.map((company) => <option key={company.ticker} value={company.ticker}>{company.ticker} · {company.name}</option>)}</select><button type="button" onClick={() => attachCompanyToStory(Number(attachStoryId), attachTicker)}>Attach</button></div>
-            <div className="impact-queue"><div className="impact-queue-label"><span>TODAY’S RESEARCH QUEUE</span><small>Direct mention, watchlist relevance and confidence</small></div>{impactQueue.length ? impactQueue.map(({ story, impacts }) => <article key={story.id} className={story.id === requestedImpactId ? "requested" : ""}><div className="impact-story-line"><div><small>{story.source} · {story.age}</small><h3>{story.title}</h3></div><a href={story.sourceUrl} target="_blank" rel="noreferrer">Verify source ↗</a></div><div className="impact-company-grid">{impacts.map((impact) => <div className="impact-company" key={impact.ticker}><div className="impact-company-title"><span>{impact.ticker}</span><i className={impact.direction.includes("positive") ? "positive" : impact.direction.includes("negative") ? "negative" : "mixed"}>{impact.direction}</i><button type="button" className={companyWatchlist.includes(impact.ticker) ? "watched" : ""} onClick={() => toggleCompanyWatch(impact.ticker)}>{companyWatchlist.includes(impact.ticker) ? "★ Watching" : "☆ Watch"}</button></div><strong>{impact.name}</strong><p>{impact.mechanism}</p><dl><div><dt>Connection</dt><dd>{impact.directness} · {impact.confidence}</dd></div><div><dt>What to verify</dt><dd>{impact.verify}</dd></div><div><dt>Posture</dt><dd>{impact.posture}</dd></div></dl><button type="button" className="impact-studio-link" onClick={() => { setStudioStory(story); setIncludeCompanyImpact(true); openQuickDrawer(story, "note"); }}>Add to client content →</button></div>)}</div></article>) : <p className="impact-empty">No reliable company connections are available yet.</p>}</div>
+            <div className="impact-queue"><div className="impact-queue-label"><span>TODAY’S RESEARCH QUEUE</span><small>Direct/thematic mention, watchlist relevance and verification</small></div>{impactQueue.length ? impactQueue.map(({ story, impacts }) => <article key={story.id} className={story.id === requestedImpactId ? "requested" : ""}><div className="impact-story-line"><div><small>{story.source} · {story.age}</small><h3>{story.title}</h3></div><a href={story.sourceUrl} target="_blank" rel="noreferrer">Verify source ↗</a></div><div className="impact-company-grid">{impacts.map((impact) => <div className="impact-company" key={impact.ticker}><div className="impact-company-title"><span>{impact.ticker}</span><i className={impact.direction.includes("positive") ? "positive" : impact.direction.includes("negative") ? "negative" : "mixed"}>{impact.direction}</i><button type="button" className={companyWatchlist.includes(impact.ticker) ? "watched" : ""} onClick={() => toggleCompanyWatch(impact.ticker)}>{companyWatchlist.includes(impact.ticker) ? "★ Watching" : "☆ Watch"}</button></div><strong>{impact.name}</strong><p>{impact.mechanism}</p><dl><div><dt>Connection</dt><dd>{impact.directness} · {impact.confidence}</dd></div><div><dt>What to verify</dt><dd>{impact.verify}</dd></div><div><dt>Posture</dt><dd>{impact.posture}</dd></div></dl><button type="button" className="impact-studio-link" onClick={() => { setStudioStory(story); setIncludeCompanyImpact(true); openQuickDrawer(story, "note"); }}>Add to client content →</button></div>)}</div></article>) : <p className="impact-empty">No reliable company connections are available yet.</p>}</div>
           </section>
         </details>
 
@@ -1298,13 +1340,13 @@ function DistributorPro({ stories, trial, setTrial, profile, setProfile, initial
         </div>
         <label className={`impact-inclusion-control ${includeCompanyImpact && activeCompanyImpact ? "active" : ""}`}>
           <input type="checkbox" checked={includeCompanyImpact} disabled={!activeCompanyImpact} onChange={(event) => setIncludeCompanyImpact(event.target.checked)} />
-          <span><strong>{activeCompanyImpact ? `Include ${activeCompanyImpact.ticker} Company Impact` : "No high-confidence company connection"}</strong><small>{activeCompanyImpact ? `${activeCompanyImpact.direction} · ${activeCompanyImpact.posture} · added as neutral research context` : "Choose another headline or attach a company in Today’s research queue."}</small></span>
+          <span><strong>{activeCompanyImpact ? `Include ${activeCompanyImpact.ticker} Company Impact` : "No direct company connection"}</strong><small>{activeCompanyImpact ? `${activeCompanyImpact.direction} · ${activeCompanyImpact.posture} · added as neutral research context` : "Choose another headline or attach a company in Today’s research queue."}</small></span>
           <i>{includeCompanyImpact && activeCompanyImpact ? "INCLUDED" : "OPTIONAL"}</i>
         </label>
 
         {tool === "note" ? <div className="content-note-workspace">
           <aside className="content-story-brief">
-            <div className="content-story-image"><img src={activeStudioStory.image} alt="" /><span>{activeStudioStory.tags.slice(0, 2).join(" · ")}</span></div>
+            <div className="content-story-image"><img src={activeStudioStory.image} alt={activeStudioStory.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span>{activeStudioStory.tags.slice(0, 2).join(" · ")}</span></div>
             <div><small>{activeStudioStory.source} · {activeStudioStory.age}</small><h3>{activeStudioStory.title}</h3><p>{resolvedArticleContext}</p><small className={`context-origin ${articleContextStatus}`}>{articleContextStatus === "loading" ? "Checking original article…" : articleContextStatus === "article" ? "Context checked against original article" : "Using publisher feed excerpt"}</small><a href={activeStudioStory.sourceUrl} target="_blank" rel="noreferrer">Verify original source ↗</a></div>
           </aside>
           <div className="content-note-compose">
@@ -1350,7 +1392,7 @@ function SocialPostStudio({ stories, profile, saveProfile, initialStory, initial
   embedded?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const firstStory = initialStory || stories[0] || demoStories[0];
+  const firstStory = initialStory || stories[0] || emptyStory;
   const [story, setStory] = useState<Story>(firstStory);
   const [headline, setHeadline] = useState(firstStory.title);
   const [context, setContext] = useState(shortStoryContext(firstStory));
@@ -1410,6 +1452,7 @@ function SocialPostStudio({ stories, profile, saveProfile, initialStory, initial
 
   async function shareCard() {
     if (trialLocked) return;
+    if (story.id === 0) { setStatus("No live story is selected. Refresh the feed first."); return; }
     const blob = await makeBlob();
     if (!blob) return;
     const file = new File([blob], `intelflow-${story.id}-${format}.png`, { type: "image/png" });
@@ -1460,6 +1503,7 @@ function blobToDataUrl(blob: Blob) {
 }
 
 async function publishHostedShare(story: Story, context: string, profile: DistributorProfile, image: Blob, expiresInDays: number) {
+  if (story.id === 0) throw new Error("No live story is selected. Refresh the feed before creating a share link.");
   const guidance = clientActionGuidance(story);
   const response = await fetch("/api/shares", {
     method: "POST",
@@ -1479,7 +1523,11 @@ async function publishHostedShare(story: Story, context: string, profile: Distri
 function ShareLinkDashboard({ links, onChange }: { links: OwnedShare[]; onChange: (next: OwnedShare[]) => void }) {
   const [confirmId, setConfirmId] = useState("");
   const [status, setStatus] = useState("");
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const linkIds = links.map((link) => link.id).join(",");
 
   async function refreshStats() {
@@ -1499,6 +1547,8 @@ function ShareLinkDashboard({ links, onChange }: { links: OwnedShare[]; onChange
 
   useEffect(() => {
     void refreshStats();
+    // Stats are refreshed when the set of link IDs changes, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkIds]);
 
   async function revokeLink(link: OwnedShare) {
@@ -1545,8 +1595,17 @@ function ShareLinkDashboard({ links, onChange }: { links: OwnedShare[]; onChange
   </section>;
 }
 
+function publishedLabel(value?: string) {
+  if (!value) return "";
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return "";
+  return new Date(timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
 function shortStoryContext(story: Story) {
-  const sentence = story.summary.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim() || story.summary;
+  const summary = typeof story.summary === "string" ? story.summary : "";
+  const sentence = summary.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim() || summary;
+  if (!sentence) return "The publisher did not provide a description for this report.";
   return sentence.length > 210 ? `${sentence.slice(0, 207).trimEnd()}…` : sentence;
 }
 
@@ -1754,11 +1813,10 @@ function regulatorStory(update: RegulatorUpdate): Story {
     source: `${update.authority} — Official update`,
     sourceUrl: update.url,
     age: readableDate(update.publishedAt, "Latest official listing"),
-    readTime: "1 min brief",
     tags: ["Regulation", "India", update.category],
-    image: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1200&q=82",
-    accent: "#d0aa65",
+    image: "/brand/story-placeholder.svg",
     coverage: 1,
+    sourceTier: 3,
   };
 }
 

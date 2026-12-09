@@ -9,6 +9,10 @@ const trustedPublisherDomains = [
   "bbc.co.uk",
   "thehindu.com",
   "indianexpress.com",
+  "livemint.com",
+  "hindustantimes.com",
+  "thehindubusinessline.com",
+  "ndtv.com",
   "nytimes.com",
   "federalreserve.gov",
   "sec.gov",
@@ -25,6 +29,37 @@ const trustedPublisherDomains = [
   "mib.gov.in",
 ];
 
+const publisherNames: Record<string, string> = {
+  "indiatimes.com": "Times of India / Economic Times",
+  "sebi.gov.in": "SEBI — Official update",
+  "rbi.org.in": "RBI — Official update",
+  "amfiindia.com": "AMFI — Official update",
+  "irdai.gov.in": "IRDAI — Official update",
+  "pfrda.org.in": "PFRDA — Official update",
+  "bbc.com": "BBC",
+  "bbc.co.uk": "BBC",
+  "thehindu.com": "The Hindu",
+  "indianexpress.com": "The Indian Express",
+  "livemint.com": "Livemint",
+  "hindustantimes.com": "Hindustan Times",
+  "thehindubusinessline.com": "The Hindu BusinessLine",
+  "ndtv.com": "NDTV",
+  "nytimes.com": "The New York Times",
+  "federalreserve.gov": "US Federal Reserve",
+  "sec.gov": "US SEC",
+  "npr.org": "NPR",
+  "cnbc.com": "CNBC",
+  "nasa.gov": "NASA",
+  "bseindia.com": "BSE India",
+  "meity.gov.in": "MeitY",
+  "startupindia.gov.in": "Startup India",
+  "bcci.tv": "BCCI",
+  "who.int": "WHO",
+  "mohua.gov.in": "MoHUA",
+  "imd.gov.in": "IMD",
+  "mib.gov.in": "Ministry of Information & Broadcasting",
+};
+
 export function trustedPublisherUrl(value: string | URL) {
   try {
     const url = value instanceof URL ? value : new URL(value);
@@ -33,5 +68,19 @@ export function trustedPublisherUrl(value: string | URL) {
       && trustedPublisherDomains.some((domain) => host === domain || host.endsWith(`.${domain}`));
   } catch {
     return false;
+  }
+}
+
+export function trustedPublisherName(value: string | URL) {
+  try {
+    const url = value instanceof URL ? value : new URL(value);
+    if (!trustedPublisherUrl(url)) return "";
+    const host = url.hostname.toLowerCase();
+    const domain = Object.keys(publisherNames)
+      .filter((candidate) => host === candidate || host.endsWith(`.${candidate}`))
+      .sort((left, right) => right.length - left.length)[0];
+    return domain ? publisherNames[domain] : host.replace(/^www\./, "");
+  } catch {
+    return "";
   }
 }
