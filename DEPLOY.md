@@ -13,7 +13,9 @@ Last verified: 2026-12-09.
   GitHub (no webhooks, deployments, check-runs, Pages, or Actions).
 - `.openai/hosting.json` shows the project came from the OpenAI hosting
   template. The August production build was most likely published either from
-  that hosting project or by a manual `wrangler deploy`.
+  that legacy hosting project or by a manual `wrangler deploy`. The OpenAI
+  hosting path is no longer used; replace it with a Wrangler login or a GitHub
+  Actions deploy.
 
 **Pushing to GitHub does not update intelflow.in.** `git push origin main`
 updates the repository only. The live site was still serving the 17 August 2026
@@ -38,12 +40,14 @@ Then deploy using whichever path published the previous build:
 ```bash
 npm run build
 npx wrangler login
-npx wrangler deploy --config dist/server/wrangler.json --dry-run
-npx wrangler deploy --config dist/server/wrangler.json
+npx wrangler deploy --config dist/server/wrangler.json --dry-run --keep-vars
+npx wrangler deploy --config dist/server/wrangler.json --keep-vars
 ```
 
-If the OpenAI hosting project (`appgprj_6a5e342764f881919c6246cce7e7c2c3`) is the
-deployer, publish it from that hosting UI instead.
+`--keep-vars` preserves dashboard variables such as `ADMIN_EMAILS`. If the old
+OpenAI hosting project is still the deployer, publish it there once; otherwise
+use Wrangler or the GitHub Actions workflow described below. The OpenAI path is
+being retired and is not required.
 
 ## Migrations
 
@@ -53,7 +57,7 @@ verify the existing tables:
 ```bash
 npx wrangler d1 execute intelflow-shares --remote \
   --file drizzle/0000_busy_famine.sql
-npx wrangler d1 execute intelflow-shares --remote \
+npx wrangler d1 execute intelflow-shares --remote --yes \
   --file drizzle/0001_consumer_accounts.sql
 
 npx wrangler d1 execute intelflow-shares --remote \
