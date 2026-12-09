@@ -148,4 +148,6 @@ Local headers:     HSTS, CSP-RO, X-Frame-Options, nosniff, referrer, permissions
 Type-check:        pass
 Lint:              pass (0 warnings after img rule disabled)
 Tests:             11/11 pass
+Production audit:  0 vulnerabilities (npm audit --omit=dev)
+Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
 ```
