@@ -135,7 +135,7 @@ verified. `TODO.md` keeps only the open or partial list.
   no GitHub → Cloudflare deploy hook.
 - Logged in to the correct Cloudflare account (`dmokariya@gmail.com`, account
   `fdb76aeb7daf1acdf2f8dd1bec6f1bd0`), applied the idempotent D1 migration and
-  deployed Worker version `aff449bc-0ce7-473a-a637-3594fb75f292` with
+  deployed Worker version `03cf5cc3-0ce7-473a-a637-3594fb75f292` with
   `--keep-vars`.
 - Live verification: `loading-hero` present, local/live asset hash match
   (`framework-BH5EkAH6.js`), feed 30/30/27/80, RSS 20 items, SEBI dates present,

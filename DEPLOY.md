@@ -1,6 +1,6 @@
 # Deployment
 
-Last verified: 2026-12-09 — deployed Worker version `aff449bc-0ce7-473a-a637-3594fb75f292`.
+Last verified: 2026-12-09 — deployed Worker version `03cf5cc3-0ce7-473a-a637-3594fb75f292`.
 
 **GitHub push still does not deploy by itself.** The live site was rebuilt and
 deployed manually with Wrangler after the token/account mismatch was fixed.
