@@ -130,7 +130,7 @@ verified. `TODO.md` keeps only the open or partial list.
 
 ## Commit and deployment check
 
-- Committed and pushed to `origin/main`; latest source commit `bd5397f`.
+- Committed and pushed to `origin/main`; latest commit `64523d0`.
 - Live was still on the August build after the first push, confirming there is
   no GitHub → Cloudflare deploy hook.
 - Logged in to the correct Cloudflare account (`dmokariya@gmail.com`, account
