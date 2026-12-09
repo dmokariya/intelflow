@@ -20,8 +20,11 @@ export async function GET(request: Request) {
   const kv = (env as unknown as { SHARE_IMAGES?: KVNamespace }).SHARE_IMAGES;
   if (kv) {
     try {
-      const stored = await kv.get("feed:latest", "json") as { stories?: FeedStory[] } | null;
-      stories = (stored?.stories || []).slice(0, 20);
+      const raw = await kv.get("feed:latest");
+      if (raw) {
+        const stored = JSON.parse(raw) as { stories?: FeedStory[] };
+        stories = (stored.stories || []).slice(0, 20);
+      }
     } catch {
       stories = [];
     }
