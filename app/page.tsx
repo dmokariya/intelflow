@@ -752,7 +752,16 @@ export default function Home() {
   async function signOut(){await fetch("/api/auth/google",{method:"DELETE"});setPersonalProfile(defaultPersonalProfile);storage.set("intelflow:personal-profile",defaultPersonalProfile);productEvent("signed_out");setPersonalOpen(false);}
   async function deleteAccount(){if(!window.confirm("Delete your IntelFlow account, saved stories and personal profile?"))return;productEvent("account_deleted");await fetch("/api/account",{method:"DELETE"});setPersonalProfile(defaultPersonalProfile);setBookmarks([]);storage.set("intelflow:personal-profile",defaultPersonalProfile);storage.set("intelflow:bookmarks",[]);setPersonalOpen(false);}
 
-  if (!ready) return <main className="loading-shell" aria-label="Loading IntelFlow" />;
+  if (!ready) return (
+    <main className="loading-shell" aria-label="Loading IntelFlow">
+      <section className="loading-hero">
+        <span>YOUR DAILY SIGNAL</span>
+        <h1>A daily briefing from thirty public feeds</h1>
+        <p>Regulators, business press, world news, science and sport — clustered, attributed and linked back to the publisher.</p>
+        <p className="loading-byline">By Dinesh Mokariya · <a href="https://www.mokariya.com">mokariya.com</a></p>
+      </section>
+    </main>
+  );
 
   if (!onboarded) {
     return (
@@ -887,7 +896,7 @@ function ConsumerHub({ page, stories, savedStories, bookmarks, interests, active
   </section>;
 
   return <section className="consumer-surface">
-    {page === "feed" && <header className="feed-heading"><div><span>{activeTopic === "For you" ? "YOUR FLOW" : activeTopic.toUpperCase()}</span><h1>Keep scrolling.<br />Keep up.</h1><p>{lastUpdated ? `Updated ${lastUpdated}` : "Fresh stories, with the noise turned down."}</p></div><button className={refreshing ? "is-refreshing" : ""} onClick={onRefresh} disabled={refreshing} aria-label="Refresh stories">↻</button></header>}
+    {page === "feed" && <header className="feed-heading"><div><span>{activeTopic === "For you" ? "YOUR FLOW" : activeTopic.toUpperCase()}</span><h1>Keep scrolling.<br />Keep up.</h1><p>{lastUpdated ? `Updated ${lastUpdated}` : "Fresh stories, with the noise turned down."}</p><p className="feed-byline">By <a href="https://www.mokariya.com">Dinesh Mokariya</a></p></div><button className={refreshing ? "is-refreshing" : ""} onClick={onRefresh} disabled={refreshing} aria-label="Refresh stories">↻</button></header>}
     {page === "saved" && <header className="feed-heading"><div><span>YOUR LIBRARY</span><h1>Worth keeping.</h1><p>Stories you saved to return to.</p></div></header>}
     {page === "feed" && <div className="feed-mode-row"><div className="feed-moods" aria-label="Choose feed mode">{([["for-you","For You"],["light","Light & Trending"],["surprise","Surprise Me"],["daily-seven","Daily 7"]] as Array<[FeedMood,string]>).map(([value,label]) => <button key={value} className={feedMood === value ? "active" : ""} onClick={() => { onMoodChange(value); productEvent("feed_mode_changed", { properties: { mode: value } }); }}>{label}</button>)}</div><button className="edit-interests" onClick={() => setInterestsOpen(true)}>＋ Edit interests</button></div>}
     {page === "feed" && feedMood === "daily-seven" && <div className="daily-seven-progress"><strong>Your Daily 7</strong><span>Seven worthwhile stories. A clear finish.</span></div>}
