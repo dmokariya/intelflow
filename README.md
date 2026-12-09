@@ -2,7 +2,7 @@
 
 > Thirty public feeds clustered into one daily briefing where every story keeps its publisher, its date and a working link.
 
-**Status:** Maintained — live at [intelflow.in](https://intelflow.in); consumer direction rebuilt in August 2026, with a trust-and-correctness audit completed on 2026-12-09.
+**Status:** Maintained — live at [intelflow.in](https://intelflow.in), deployed 2026-12-09 (Worker version `aff449bc`); consumer direction rebuilt in August 2026 with a trust-and-correctness audit on 2026-12-09.
 
 ## Repository work log
 

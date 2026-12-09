@@ -1,6 +1,9 @@
 # Deployment
 
-Last verified: 2026-12-09.
+Last verified: 2026-12-09 — deployed Worker version `aff449bc-0ce7-473a-a637-3594fb75f292`.
+
+**GitHub push still does not deploy by itself.** The live site was rebuilt and
+deployed manually with Wrangler after the token/account mismatch was fixed.
 
 ## Current path
 
@@ -12,15 +15,13 @@ Last verified: 2026-12-09.
 - There is **no Git-based deploy hook** in the repository and none was visible on
   GitHub (no webhooks, deployments, check-runs, Pages, or Actions).
 - `.openai/hosting.json` shows the project came from the OpenAI hosting
-  template. The August production build was most likely published either from
-  that legacy hosting project or by a manual `wrangler deploy`. The OpenAI
-  hosting path is no longer used; replace it with a Wrangler login or a GitHub
-  Actions deploy.
+  template. Before 2026-12-09 the live site was still on the August build. It was then
+  deployed manually with Wrangler. The legacy OpenAI hosting path is no longer
+  used; replace it with a Wrangler login or a GitHub Actions deploy.
 
 **Pushing to GitHub does not update intelflow.in.** `git push origin main`
-updates the repository only. The live site was still serving the 17 August 2026
-build when this was checked, while `main` already contained the December commit
-`4476a7c`.
+updates the repository only. Before the 2026-12-09 manual deploy, live was still
+serving the 17 August 2026 build while `main` already contained December commits.
 
 ## After the work is finished
 

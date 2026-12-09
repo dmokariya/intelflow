@@ -130,12 +130,17 @@ verified. `TODO.md` keeps only the open or partial list.
 
 ## Commit and deployment check
 
-- Committed as `42b1596` and pushed to `origin/main`.
-- Live `intelflow.in` still served the August build after the push (asset
-  `framework-BA71VGQ6.js`, no `loading-hero`), confirming there is no GitHub →
-  Cloudflare deploy hook. `npx wrangler whoami` reports the auth token expired;
-  a deploy needs `wrangler login` or a scoped `CLOUDFLARE_API_TOKEN`, or a publish
-  from the OpenAI hosting project. See `DEPLOY.md`.
+- Committed and pushed to `origin/main`; latest source commit `bd5397f`.
+- Live was still on the August build after the first push, confirming there is
+  no GitHub → Cloudflare deploy hook.
+- Logged in to the correct Cloudflare account (`dmokariya@gmail.com`, account
+  `fdb76aeb7daf1acdf2f8dd1bec6f1bd0`), applied the idempotent D1 migration and
+  deployed Worker version `aff449bc-0ce7-473a-a637-3594fb75f292` with
+  `--keep-vars`.
+- Live verification: `loading-hero` present, local/live asset hash match
+  (`framework-BH5EkAH6.js`), feed 30/30/27/80, RSS 20 items, SEBI dates present,
+  0 duplicated SEBI URLs, privacy canonical correct, admin 403 and saves 401.
+- See `DEPLOY.md` for the exact commands.
 
 ## Verification snapshots
 
