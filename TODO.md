@@ -3,7 +3,7 @@
 Status: `[ ]` open · `[~]` partial · `[x]` done. See `DONE.md` for evidence,
 `LATER.md` for deferred work and `ARCHIVE.md` for retired/duplicate items.
 
-Last updated: 2026-12-09
+Last updated: 2026-12-24
 
 ## Truth and fallback content
 
@@ -72,6 +72,35 @@ Last updated: 2026-12-09
 - [x] T47 Replace empty/stale feeds, add verified India sources, cap per-source dominance and fix NASA/RBI/SEBI date handling.
 - [x] T48 Add absolute published time, source tier, contributing-source count, image fallbacks, onboarding skip and readability fixes.
 - [x] T49 Document the real GitHub → Cloudflare deployment path and the missing Git-based deploy hook in `DEPLOY.md`.
+
+## Sharpen to 9/10 across all fronts (see `docs/sharpened-product-plan.md`)
+
+- [ ] T60 Build `scripts/feed-audit.mjs` rubric metrics + saved feed snapshots + `tests/editorial-quality.test.mjs`.
+- [ ] T61 Rewrite the source list India-first (verify 30–40 feeds, cut BBC from 8 to 3–4, add policy/tech/culture/sport sources with roles and caps).
+- [ ] T62 Per-source cleaners + fixture tests (APOD/nav chrome, fund-holdings filler, sentence-boundary excerpts).
+- [ ] T63 Ranking v2: threshold-based balance, remove forced category slots, source caps, India/interest weighting.
+- [ ] T64 Clustering v2: entity/keyword similarity, 24–48h window, honest "N reports".
+- [ ] T65 Reader-mode floors: Daily 7 = 5 essential + 1 good-to-know + 1 light; Light, Surprise, persona modes.
+- [ ] T66 Sourced context blocks (`From the article` key fact, verbatim "what happened" thread); never invented analysis.
+- [ ] T67 Search + real `/daily/[date]` archive backed by scheduled D1/KV snapshots.
+- [ ] T68 Delete hidden Pro surface (closes T44) and split/lazy-load `app/page.tsx` for mobile performance (T43).
+- [ ] T69 Persona onboarding with live sample cards + source follow/mute screen.
+- [ ] T70 Mobile UX: ≥12px labels/≥16px reading, 48dp targets, edge-to-edge safe areas, accessibility check.
+- [ ] T71 Offline service worker with last-briefing cache and offline notice.
+- [ ] T72 Run weekly rubric review; production gate = all six fronts ≥9/10.
+
+## Android / Play Store launch (packaging can start week of 28 Dec; production gated on T60–T72; see `docs/android-launch-plan.md`)
+
+- [ ] T50 Complete PWA manifest/icons and viewport (`site.webmanifest`, PNG maskable icons, `viewportFit: "cover"`).
+- [ ] T51 Add `/.well-known/assetlinks.json` and the TWA/Bubblewrap project (AAB, Play App Signing).
+- [ ] T52 Add a service worker with offline shell, cached last feed and network-only auth/saves/shares.
+- [ ] T53 Make Android back close StoryArc/PersonalDetails/quick drawer via history state.
+- [ ] T54 Mobile typography, 48px tap targets, safe-area and modal accessibility pass.
+- [ ] T55 Add public account-deletion page, privacy Android section and Data Safety inventory.
+- [ ] T56 Create Play listing assets (512 icon, feature graphic, phone screenshots).
+- [ ] T57 Device test matrix (Android 10/13/15): sign-in, upload, share, offline, back,/share deep link.
+- [ ] T58 Upload to internal/closed testing; hold production until push notifications ship (T59).
+- [ ] T59 Add daily-briefing push notifications (Web Push/FCM + VAPID, D1 subscriptions, Worker scheduled handler).
 
 ## Deferred / product decisions
 
