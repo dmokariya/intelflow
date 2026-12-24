@@ -238,6 +238,20 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
 - True near-black dark theme (`#071012` / `#0e1a1c`, cream text) replacing the
   grey `#292d32` theme, plus dark overrides for buttons and cards.
 
+### Reader handoff (same day)
+
+- Confirmed publishers block framing (`X-Frame-Options: SAMEORIGIN` /
+  `frame-ancestors 'self'` on The Hindu, Livemint, Economic Times, Indian
+  Express, BBC). Removed the false in-app iframe promise.
+- Card headline now opens Quick read; `Read on <publisher> ↗`, related
+  coverage and the Quick read CTA open the publisher directly in a new
+  tab/Custom Tab.
+- `/reader` is now a trusted handoff page: title, publisher host, optional
+  `/api/article-context` excerpt and an `Open on <publisher> ↗` button.
+- `lib/trusted-publishers.ts` extended to cover all 40 current sources
+  (PIB, TRAI, Business Standard, Business Today, Deccan Herald, The Federal,
+  Inc42, Entrackr, YourStory, The Guardian, Al Jazeera, ESPNcricinfo).
+
 ### Verification
 
 ```bash

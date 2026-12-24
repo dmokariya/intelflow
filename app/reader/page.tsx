@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { trustedPublisherUrl } from "../../lib/trusted-publishers";
 
-type ReaderState = { url: string; title: string; source: string };
+type ReaderState = { url: string; title: string; source: string; host: string };
 
 export default function ReaderPage() {
   const [article, setArticle] = useState<ReaderState | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [context, setContext] = useState<string>("");
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
@@ -17,7 +17,12 @@ export default function ReaderPage() {
     try {
       const parsed = new URL(rawUrl);
       if (!trustedPublisherUrl(parsed)) return;
-      setArticle({ url: parsed.toString(), title: params.get("title") || "Original article", source: params.get("source") || parsed.hostname });
+      setArticle({
+        url: parsed.toString(),
+        title: params.get("title") || "Original article",
+        source: params.get("source") || parsed.hostname.replace(/^www\./, ""),
+        host: parsed.hostname.replace(/^www\./, ""),
+      });
     } catch {
       setArticle(null);
     }
@@ -29,6 +34,16 @@ export default function ReaderPage() {
     localStorage.setItem("intelflow:dark-mode", JSON.stringify(darkMode));
   }, [darkMode]);
 
+  useEffect(() => {
+    if (!article) return;
+    let active = true;
+    fetch(`/api/article-context?url=${encodeURIComponent(article.url)}`)
+      .then((response) => response.ok ? response.json() as Promise<{ context?: string; method?: string }> : null)
+      .then((data) => { if (active && data?.context) setContext(data.context); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [article]);
+
   return (
     <main className="reader-shell">
       <header className="reader-header">
@@ -37,24 +52,17 @@ export default function ReaderPage() {
         <div className="reader-actions"><button className="theme-toggle" aria-label={darkMode ? "Use light mode" : "Use dark mode"} aria-pressed={darkMode} onClick={() => setDarkMode((value) => !value)}>{darkMode ? "☀" : "☾"}</button>{article ? <a className="reader-external" href={article.url} target="_blank" rel="noreferrer">Open original ↗</a> : <span />}</div>
       </header>
       {article ? (
-        <>
-          <section className="reader-context">
-            <span>READING FROM {article.source}</span><h1>{article.title}</h1>
-            <p>The original publisher’s page appears below. Reporting and privacy practices belong to that publisher.</p>
-          </section>
-          <div className="reader-frame-wrap">
-            {!loaded && <div className="reader-loading"><i /><span>Opening original report…</span></div>}
-            <iframe
-              className="reader-frame"
-              src={article.url}
-              title={article.title}
-              onLoad={() => setLoaded(true)}
-              referrerPolicy="strict-origin-when-cross-origin"
-              sandbox="allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
-            />
+        <section className="reader-handoff">
+          <span>READ ON {article.source.toUpperCase()}</span>
+          <h1>{article.title}</h1>
+          <p className="reader-handoff-note">Publisher pages cannot be embedded reliably because most publishers block framing. Open the original on {article.host} to read the full report under their own terms.</p>
+          {context && <div className="reader-handoff-context"><span>FROM THE ARTICLE</span><p>{context}</p></div>}
+          <div className="reader-handoff-actions">
+            <a className="reader-open-primary" href={article.url} target="_blank" rel="noreferrer">Open on {article.source} ↗</a>
+            <Link href="/">Back to briefing</Link>
           </div>
-          <aside className="reader-fallback"><strong>Article not visible?</strong><span>Some publishers prevent their pages from appearing inside other apps.</span><a href={article.url} target="_blank" rel="noreferrer">Open on {article.source} ↗</a></aside>
-        </>
+          <p className="reader-handoff-meta">Publisher: {article.host} · IntelFlow links out and does not republish the full article.</p>
+        </section>
       ) : (
         <section className="reader-error"><h1>We couldn’t open this article.</h1><p>The source address is missing or invalid.</p><Link href="/">Return to IntelFlow</Link></section>
       )}
