@@ -24,15 +24,12 @@ for revisiting.
   InterestEditor; content images have alt text. Focus trapping/restoration and a
   full contrast/zoom audit are still needed.
 
-## Deferred product decisions
+## Resolved since last update
 
-- **T43 — split `app/page.tsx`.** It is a 1,931-line client component. Splitting
-  it safely requires moving state, effects and the feed/Pro contracts into
-  modules, with tests first. Doing that in the same pass as correctness fixes
-  would make both harder to review.
-- **T44 — decide the Pro/distributor surface.** It is hidden from navigation and
-  has no evidence of use, payments or customers. Deleting or reviving it is a
-  product decision, not a mechanical fix.
+- **T43/T44 — `app/page.tsx` split and Pro surface removed.** Done on
+  2026-12-24 (see `DONE.md`); the distributor components are gone and the
+  consumer UI lives in `app/consumer-components.tsx` with share-card code in
+  `lib/share-card.ts`.
 
 ## Conditions to revisit
 

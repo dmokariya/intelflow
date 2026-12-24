@@ -36,9 +36,13 @@ npx drizzle-kit generate  # generate a migration from db/schema.ts
 
 ## Architecture
 
-- `app/page.tsx` — the consumer/pro single-page client. Large; split only in a
-  dedicated refactor, not while fixing unrelated issues.
-- `app/api/feed/route.ts` — 30-source ingestion, clustering, ranking and balance.
+- `app/page.tsx` — the consumer shell (~510 lines) after the 2026-12-24 split;
+  shared types/helpers live in `lib/consumer-types.ts`, modals and feed views in
+  `app/consumer-components.tsx`.
+- `app/api/feed/route.ts` — 40-source India-first ingestion, cleaning, clustering, ranking, balance and KV daily snapshots (`lib/feed-quality.mjs` helpers).
+- `app/consumer-components.tsx` + `lib/share-card.ts` + `lib/consumer-types.ts` — consumer UI modules split out of `app/page.tsx`; share card is 80% story / 20% faded identity band.
+- `app/api/search/route.ts` + `app/daily/*` — archive search over KV briefings and dated archive pages.
+- `public/sw.js` + `public/site.webmanifest` + `public/icons/*` — offline shell/last-feed cache and installable PWA metadata.
 - `app/api/regulators/route.ts` — official RSS + listing-page inbox.
 - `app/api/article-context/route.ts` + `lib/trusted-publishers.ts` — the only
   server-side publisher fetches; keep the allow-list and bounds.

@@ -156,3 +156,78 @@ Tests:             11/11 pass
 Production audit:  0 vulnerabilities (npm audit --omit=dev)
 Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
 ```
+
+## 2026-12-24 — sharper editorial engine, mobile UX, share card and offline pass
+
+### Feed engine and editorial quality
+
+- **T60** Added `lib/feed-quality.mjs` (cleaning, summary, relevance, ranking and
+  clustering helpers), `scripts/feed-audit.mjs`, saved before/after fixtures
+  under `tests/fixtures/feed/`, and `tests/editorial-quality.test.mjs`. Run:
+  `node scripts/feed-audit.mjs --file tests/fixtures/feed/live-2026-12-24-after.json`.
+- **T61** Source list rewritten in `app/api/feed/route.ts`: 40 verified feeds
+  (17 essential, 19 specialist, 4 light), India-first; BBC cut from 8 to 4
+  (India, World, Business, Technology); added PIB, TRAI, Indian Express,
+  Business Standard, Inc42, Entrackr, YourStory, Deccan Herald, The Federal,
+  The Guardian, Al Jazeera, ESPNcricinfo and India culture/sport feeds.
+- **T62** APOD/nav chrome, fund-holdings and routine filler filtered; summaries
+  cut at the last full sentence inside 68 words (clause boundary fallback).
+  Fixture audit: chrome leaks 3 → 0, filler 2 → 0, summary sentence-boundary
+  76% → 100% (80/80).
+- **T63** Ranking v2: forced category sequence removed; threshold freshness
+  (≤36h), score floor, source/publisher/category caps, India/global weighting
+  and US-domestic demotion. Fixture audit: top-10 India share 60% → 100%,
+  top-10 categories 9 → 6, max source in top 20 = 3, stale >36h = 0.
+- **T64** Clustering v2 uses normalised tokens, entities, numbers and a 24–48h
+  window; fixture audit clustered stories 8 → 10, related links 94, total
+  reports 94 across 80 stories; `sourceHealth` carries roles.
+- **T65/T66** Reader modes: Daily 7 = 5 essential + good-to-know + 1 light;
+  Light pool prefers `sourceRole: light` sources; personas on onboarding with
+  live sample cards; StoryArc fetches `/api/article-context` and shows a
+  labelled “From the article” block only when it differs from the feed excerpt.
+- **T67** Feed generation writes `daily:YYYY-MM-DD` snapshots and `daily:index`
+  to KV (`app/api/feed/route.ts`); `/daily/[date]` serves archived briefings,
+  `/daily` lists saved dates, and `/api/search` searches today + archive
+  (rate-limited, max 30 results). Verified locally: `/daily`, `/daily/2026-12-24`,
+  `/api/search?q=modi` returned 200.
+- **T69** Explore gained archive search and a source follow/mute manager wired
+  to `feedPreferences.sources`.
+
+### Consumer app, share card and offline
+
+- **T43/T44/T68** Deleted the hidden Pro/distributor surface and split the
+  client: `app/page.tsx` 2,306 → 510 lines; new `app/consumer-components.tsx`,
+  `lib/share-card.ts`, `lib/consumer-types.ts`; `?view=pro` falls back to feed.
+- **Share card** `createShareImage` redesigned in `lib/share-card.ts`: 1080×1350
+  canvas; top 80% (0–1080px) carries brand, topic, headline, publisher excerpt,
+  age/host and attribution; bottom 20% (1080–1350px) is a faded gradient band
+  with avatar, “Shared by”, name (2 lines), role and watermark.
+- **T50/T52/T71** Added PNG icons (48–512 + maskable), scoped manifest with
+  shortcuts/categories, `viewportFit: "cover"`, `/sw.js` (shell + last good
+  `/api/feed` cache, skips auth/account/saves/shares/reader/events), worker
+  headers for `sw.js`, and an “offline copy” suffix on cached feed updates.
+- **T53/T54/T70/T42 (partial)** Modals (StoryArc, PersonalDetails,
+  InterestEditor) push history state so hardware/gesture back closes them,
+  trap/restore focus and close on Escape; readability CSS raises meta labels to
+  12px, excerpts to 14–16px, reading text/StoryArc summary to 16px, touch
+  targets to 44–48px, and adds safe-area padding for topbar, bottom nav, modals
+  and onboarding footer.
+- **T55 (partial)** Added public `app/delete-account/page.tsx` with in-app and
+  email instructions, linked from the privacy policy, legal footer and sitemap.
+  Play Data Safety form remains for the Android packaging pass.
+- **T22** `npm audit --omit=dev` reports 0 vulnerabilities.
+- **T72 (partial)** First rubric audit pass completed against the after
+  fixture; weekly cadence and the Android front remain gated by T51–T59.
+
+### Verification
+
+```bash
+npx tsc --noEmit           # clean
+npm run lint               # clean
+npm test                   # 22/22 pass (build + tests)
+npm audit --omit=dev       # 0 vulnerabilities
+node scripts/feed-audit.mjs --file tests/fixtures/feed/live-2026-12-24-after.json
+```
+
+Local dev smoke checks: `/api/feed` (40/40 sources, 80 stories), `/daily`,
+`/daily/2026-12-24`, `/delete-account`, `/sw.js`, `/api/search?q=modi` all 200.

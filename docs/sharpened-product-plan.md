@@ -10,6 +10,10 @@ This plan supersedes the timeline in `docs/android-launch-plan.md` (the TWA
 packaging items T50–T58 still apply; production is gated on all six fronts
 below scoring ≥ 9/10).
 
+**Status 2026-12-24:** T60–T71 completed and evidenced in `DONE.md`; T43/T44
+also completed. Remaining before Android packaging: T55 Play Data Safety form,
+T72 recurring audit cadence, then T51/T56–T59 packaging, listing and push.
+
 ## The six fronts and what 9/10 means
 
 | Front | 9/10 is true when (measured, not asserted) |

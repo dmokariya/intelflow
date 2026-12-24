@@ -40,7 +40,7 @@ Last updated: 2026-12-24
 - [x] T19 Add security headers (HSTS, nosniff, frame protection, referrer policy, CSP report-only).
 - [x] T20 Restrict `/reader` to HTTPS trusted publishers instead of framing any site.
 - [x] T21 Add rate limits and server-side source-name validation for public shares.
-- [~] T22 Patch the critical/high dependency findings and re-run the suite.
+- [x] T22 Patch the critical/high dependency findings and re-run the suite (audit reports 0 vulnerabilities as of 2026-12-24).
 - [x] T23 Fix TypeScript and Cloudflare Worker types; run `tsc --noEmit` in CI.
 - [x] T32 Add abuse protection to `/api/events` and other public write endpoints.
 
@@ -75,28 +75,28 @@ Last updated: 2026-12-24
 
 ## Sharpen to 9/10 across all fronts (see `docs/sharpened-product-plan.md`)
 
-- [ ] T60 Build `scripts/feed-audit.mjs` rubric metrics + saved feed snapshots + `tests/editorial-quality.test.mjs`.
-- [ ] T61 Rewrite the source list India-first (verify 30–40 feeds, cut BBC from 8 to 3–4, add policy/tech/culture/sport sources with roles and caps).
-- [ ] T62 Per-source cleaners + fixture tests (APOD/nav chrome, fund-holdings filler, sentence-boundary excerpts).
-- [ ] T63 Ranking v2: threshold-based balance, remove forced category slots, source caps, India/interest weighting.
-- [ ] T64 Clustering v2: entity/keyword similarity, 24–48h window, honest "N reports".
-- [ ] T65 Reader-mode floors: Daily 7 = 5 essential + 1 good-to-know + 1 light; Light, Surprise, persona modes.
-- [ ] T66 Sourced context blocks (`From the article` key fact, verbatim "what happened" thread); never invented analysis.
-- [ ] T67 Search + real `/daily/[date]` archive backed by scheduled D1/KV snapshots.
-- [ ] T68 Delete hidden Pro surface (closes T44) and split/lazy-load `app/page.tsx` for mobile performance (T43).
-- [ ] T69 Persona onboarding with live sample cards + source follow/mute screen.
-- [ ] T70 Mobile UX: ≥12px labels/≥16px reading, 48dp targets, edge-to-edge safe areas, accessibility check.
-- [ ] T71 Offline service worker with last-briefing cache and offline notice.
-- [ ] T72 Run weekly rubric review; production gate = all six fronts ≥9/10.
+- [x] T60 Build `scripts/feed-audit.mjs` rubric metrics + saved feed snapshots + `tests/editorial-quality.test.mjs`.
+- [x] T61 Rewrite the source list India-first (40 verified feeds: 17 essential, 19 specialist, 4 light; BBC cut to 4).
+- [x] T62 Per-source cleaners + fixture tests (APOD/nav chrome, fund-holdings filler, sentence-boundary excerpts).
+- [x] T63 Ranking v2: threshold-based balance, remove forced category slots, source caps, India/interest weighting.
+- [x] T64 Clustering v2: entity/keyword similarity, 24–48h window, honest "N reports".
+- [x] T65 Reader-mode floors: Daily 7 = 5 essential + 1 good-to-know + 1 light; Light, Surprise, persona modes.
+- [x] T66 Sourced context blocks (`From the article` key fact, verbatim "what happened" thread); never invented analysis.
+- [x] T67 Search + real `/daily/[date]` archive backed by KV snapshots written on feed generation.
+- [x] T68 Delete hidden Pro surface (closes T44) and split `app/page.tsx` (2,306 → 510 lines; modules in `app/consumer-components.tsx`, `lib/share-card.ts`, `lib/consumer-types.ts`).
+- [x] T69 Persona onboarding with live sample cards + source follow/mute screen.
+- [x] T70 Mobile UX: ≥12px labels/≥16px reading, 44–48px targets, edge-to-edge safe areas, modal focus/back handling.
+- [x] T71 Offline service worker with last-briefing cache and offline notice.
+- [~] T72 Run weekly rubric review; production gate = all six fronts ≥9/10 (first audit pass green; weekly cadence and Android front still pending).
 
 ## Android / Play Store launch (packaging can start week of 28 Dec; production gated on T60–T72; see `docs/android-launch-plan.md`)
 
-- [ ] T50 Complete PWA manifest/icons and viewport (`site.webmanifest`, PNG maskable icons, `viewportFit: "cover"`).
+- [x] T50 Complete PWA manifest/icons and viewport (`site.webmanifest`, PNG maskable icons, `viewportFit: "cover"`).
 - [ ] T51 Add `/.well-known/assetlinks.json` and the TWA/Bubblewrap project (AAB, Play App Signing).
-- [ ] T52 Add a service worker with offline shell, cached last feed and network-only auth/saves/shares.
-- [ ] T53 Make Android back close StoryArc/PersonalDetails/quick drawer via history state.
-- [ ] T54 Mobile typography, 48px tap targets, safe-area and modal accessibility pass.
-- [ ] T55 Add public account-deletion page, privacy Android section and Data Safety inventory.
+- [x] T52 Add a service worker with offline shell, cached last feed and network-only auth/saves/shares.
+- [x] T53 Make Android back close StoryArc/PersonalDetails/InterestEditor via history state.
+- [x] T54 Mobile typography, 44–48px tap targets, safe-area and modal accessibility pass.
+- [~] T55 Add public account-deletion page, privacy Android section and Data Safety inventory (public `/delete-account` page + privacy link done; Play Data Safety form pending with Android packaging).
 - [ ] T56 Create Play listing assets (512 icon, feature graphic, phone screenshots).
 - [ ] T57 Device test matrix (Android 10/13/15): sign-in, upload, share, offline, back,/share deep link.
 - [ ] T58 Upload to internal/closed testing; hold production until push notifications ship (T59).
@@ -104,5 +104,5 @@ Last updated: 2026-12-24
 
 ## Deferred / product decisions
 
-- [ ] T43 Split the 1,931-line `app/page.tsx` into modules (deferred; high-risk refactor).
-- [ ] T44 Decide whether the hidden distributor/Pro surface stays or is deleted (deferred; product decision).
+- [x] T43 Split `app/page.tsx` into modules (`app/consumer-components.tsx`, `lib/share-card.ts`, `lib/consumer-types.ts`).
+- [x] T44 Remove the hidden distributor/Pro surface (deleted in T68).

@@ -62,6 +62,15 @@ const worker = {
       return withSecurityHeaders(Response.redirect(url.toString(), 308));
     }
 
+    if (url.pathname === "/sw.js") {
+      const response = await handler.fetch(request, env, ctx);
+      const headers = new Headers(response.headers);
+      headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      headers.set("Service-Worker-Allowed", "/");
+      headers.set("Content-Type", "application/javascript; charset=utf-8");
+      return withSecurityHeaders(new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
+    }
+
     if (url.pathname === "/_vinext/image") {
       const images = env.IMAGES;
       if (!images) return withSecurityHeaders(new Response("Image optimization is not configured.", { status: 404 }));

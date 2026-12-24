@@ -1,0 +1,224 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import Link from "next/link";
+import {
+  interests,
+  productEvent,
+  publishedLabel,
+  resizePhoto,
+  storage,
+  type AppPage,
+  type FeedMood,
+  type FeedPreferences,
+  type PersonalProfile,
+  type SourceHealth,
+  type Story,
+  type StoryPreference,
+} from "../lib/consumer-types";
+
+function trapDialogFocus(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Tab") return;
+  const container = event.currentTarget;
+  const focusable = Array.from(container.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((item) => item.offsetParent !== null);
+  if (!focusable.length) { event.preventDefault(); return; }
+  const first = focusable[0]; const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+}
+
+function useModalBack(onClose: () => void) {
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useEffect(() => {
+    const token = `modal-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const currentState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    window.history.pushState({ ...currentState, intelflowModal: token }, "");
+    const onPop = () => { if (!window.history.state?.intelflowModal) closeRef.current(); };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (window.history.state?.intelflowModal === token) window.history.back();
+    };
+  }, []);
+  return () => {
+    if (window.history.state?.intelflowModal) window.history.back();
+    else closeRef.current();
+  };
+}
+
+function useDialogFocus() {
+  const ref = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    ref.current?.focus({ preventScroll: true });
+    return () => previous?.focus?.({ preventScroll: true });
+  }, []);
+  return ref;
+}
+
+export function ConsumerHub({ page, stories, savedStories, bookmarks, interests, activeTopic, refreshing, lastUpdated, feedState, feedError, activeSources, contributingSources, sourceCount, feedMood, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests, sourceHealth, feedPreferences, onToggleSource }: {
+  page: AppPage;
+  stories: Story[];
+  savedStories: Story[];
+  bookmarks: number[];
+  interests: string[];
+  activeTopic: string;
+  refreshing: boolean;
+  lastUpdated: string;
+  feedState: "loading" | "live" | "error";
+  feedError: string;
+  activeSources: number;
+  contributingSources: number;
+  sourceCount: number;
+  onRefresh: () => void;
+  onNavigate: (page: AppPage) => void;
+  onChooseTopic: (topic: string) => void;
+  onToggleBookmark: (id: number) => void;
+  onShare: (story: Story) => Promise<void>;
+  onOpenStory: (story: Story, callback: () => void) => void;
+  feedMood: FeedMood;
+  onMoodChange: (mood: FeedMood) => void;
+  onStoryPreference: (story: Story, preference: StoryPreference | "hide-source") => void;
+  onUpdateInterests: (interests: string[]) => void;
+  sourceHealth: SourceHealth[];
+  feedPreferences: FeedPreferences;
+  onToggleSource: (source: string) => void;
+}) {
+  const [storyArc, setStoryArc] = useState<Story | null>(null);
+  const [interestsOpen, setInterestsOpen] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState(() => storage.get("intelflow:stop-feedback", false));
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchState, setSearchState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [searchResults, setSearchResults] = useState<Story[]>([]);
+  const currentStories = page === "saved" ? savedStories : stories;
+  const topicGroups = interests.map((topic) => ({ topic, stories: stories.filter((story) => story.tags.includes(topic)).slice(0, 3) })).filter((group) => group.stories.length);
+  const sourceNames = Array.from(new Set([...stories.map((story) => story.source), ...sourceHealth.map((item) => item.name)])).sort();
+  const openStoryArc = (story: Story) => onOpenStory(story, () => { productEvent("storyarc_opened", { storyId: story.id, topic: story.tags[0] }); setStoryArc(story); });
+  const submitFeedback = (reason: string) => { productEvent("scroll_feedback", { properties: { reason } }); storage.set("intelflow:stop-feedback", true); setFeedbackSent(true); };
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (query.length < 2) { setSearchState("idle"); setSearchResults([]); return; }
+    setSearchState("loading");
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+        .then((response) => response.ok ? response.json() as Promise<{ stories?: Story[] }> : Promise.reject(new Error("Search unavailable")))
+        .then((data) => {
+          setSearchResults((data.stories || []).map((story) => ({ ...story, age: story.age || (story.publishedAt ? publishedLabel(story.publishedAt) : "Archive") })));
+          setSearchState("ready");
+        })
+        .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === "AbortError")) setSearchState("error"); });
+    }, 220);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [searchQuery]);
+
+  if (page === "explore") return <section className="consumer-surface explore-surface">
+    <header className="consumer-heading"><span>EXPLORE</span><h1>Follow your curiosity.</h1><p>Choose a lane, search the archive, or tune which publishers reach your feed.</p></header>
+    <div className="topic-pills" aria-label="Topics you follow">{interests.map((topic) => <button key={topic} className={activeTopic === topic ? "active" : ""} onClick={() => onChooseTopic(topic)}>{topic}</button>)}</div>
+    <div className="explore-search">
+      <label className="search-box" htmlFor="intelflow-search"><span aria-hidden="true">⌕</span><input id="intelflow-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search today and archived briefings" autoComplete="off" /></label>
+      {searchState === "loading" && <p className="search-note">Searching the archive…</p>}
+      {searchState === "error" && <p className="search-note">Search is unavailable right now.</p>}
+      {searchState === "ready" && (
+        <div className="search-results" aria-live="polite">
+          {searchResults.length ? searchResults.map((story) => <button key={`${story.sourceUrl}-${story.id}`} type="button" className="search-result" onClick={() => openStoryArc(story)}><span>{story.source} · {story.age}</span><strong>{story.title}</strong></button>) : <p className="search-note">No archived stories match “{searchQuery}”.</p>}
+        </div>
+      )}
+    </div>
+    {!topicGroups.length && <div className="consumer-empty"><span>◌</span><h2>{feedState === "loading" ? "Checking live sources…" : "No topic stories yet."}</h2><p>Try another interest or open your main feed.</p><button onClick={() => onNavigate("feed")}>Go to your flow</button></div>}
+    <div className="topic-hubs">{topicGroups.map(({ topic, stories: groupStories }) => <section key={topic} className="topic-hub"><div><span>{topic}</span><button onClick={() => onChooseTopic(topic)}>Open →</button></div>{groupStories.map((story) => <MiniStory key={story.id} story={story} saved={bookmarks.includes(story.id)} onSave={() => onToggleBookmark(story.id)} onOpen={() => openStoryArc(story)} />)}</section>)}</div>
+    <section className="source-manager" aria-label="Sources">
+      <div className="source-manager-head"><div><span>SOURCES</span><h2>Choose your publishers.</h2><p>Muted sources stay out of your feed; you can bring them back anytime.</p></div><small>{sourceNames.length} sources</small></div>
+      <div className="source-chips">{sourceNames.map((name) => { const muted = feedPreferences.sources[name] === "hidden"; const health = sourceHealth.find((item) => item.name === name); return <button key={name} type="button" className={muted ? "muted" : ""} onClick={() => onToggleSource(name)} aria-pressed={!muted}><strong>{name}</strong><span>{muted ? "Muted · tap to follow" : health && health.status !== "live" ? `Limited (${health.status})` : "Following"}</span></button>; })}</div>
+    </section>
+    {storyArc && <StoryArc story={storyArc} onClose={() => setStoryArc(null)} onShare={onShare} />}
+  </section>;
+
+  return <section className="consumer-surface">
+    {page === "feed" && <header className="feed-heading"><div><span>{activeTopic === "For you" ? "YOUR FLOW" : activeTopic.toUpperCase()}</span><h1>Keep scrolling.<br />Keep up.</h1><p>{lastUpdated ? `Updated ${lastUpdated} · ${activeSources || 0}/${sourceCount || 30} sources live${contributingSources ? ` · ${contributingSources} contributing` : ""}` : "Fresh stories, with the noise turned down."}</p><p className="feed-byline">By <a href="https://www.mokariya.com">Dinesh Mokariya</a></p></div><button className={refreshing ? "is-refreshing" : ""} onClick={onRefresh} disabled={refreshing} aria-label="Refresh stories">↻</button></header>}
+    {page === "saved" && <header className="feed-heading"><div><span>YOUR LIBRARY</span><h1>Worth keeping.</h1><p>Stories you saved to return to.</p></div></header>}
+    {page === "feed" && <div className="feed-mode-row"><div className="feed-moods" aria-label="Choose feed mode">{([["for-you","For You"],["light","Light & Trending"],["surprise","Surprise Me"],["daily-seven","Daily 7"]] as Array<[FeedMood,string]>).map(([value,label]) => <button key={value} className={feedMood === value ? "active" : ""} onClick={() => { onMoodChange(value); productEvent("feed_mode_changed", { properties: { mode: value } }); }}>{label}</button>)}</div><button className="edit-interests" onClick={() => setInterestsOpen(true)}>＋ Edit interests</button></div>}
+    {page === "feed" && feedMood === "daily-seven" && <div className="daily-seven-progress"><strong>Your Daily 7</strong><span>Seven worthwhile stories. A clear finish.</span></div>}
+    {!currentStories.length ? <div className="consumer-empty"><span>☆</span><h2>{feedState === "loading" ? "Checking live sources…" : feedState === "error" ? "The live feed is unavailable." : page === "saved" ? "Nothing saved yet." : "No stories match this view."}</h2><p>{feedState === "error" ? feedError || "The publishers did not respond. Try again in a moment." : page === "saved" ? "Save a story and it will appear here, even after it leaves the daily feed." : "Choose another topic or refresh the briefing."}</p>{feedState === "error" ? <button onClick={onRefresh}>Retry</button> : <button onClick={() => onNavigate("feed")}>Go to your flow</button>}</div> : <div className="consumer-feed">{currentStories.map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => onToggleBookmark(story.id)} onOpen={() => openStoryArc(story)} onShare={() => void onShare(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>}
+    {page === "feed" && feedMood === "daily-seven" && currentStories.length > 0 && <div className="daily-seven-finish"><span>✓</span><strong>You’re caught up.</strong><p>Come back later for a fresh seven.</p></div>}
+    {page !== "saved" && <button className="discover-more" onClick={() => onNavigate("explore")}>Explore your topics <span>→</span></button>}
+    {page === "feed" && !feedbackSent && <aside className="scroll-feedback"><div><span>ONE QUICK QUESTION</span><strong>What made you stop scrolling?</strong></div><div>{[["useful_story","Found something useful"],["caught_up","I’m caught up"],["repetitive","Too repetitive"],["not_relevant","Not relevant"]].map(([value,label]) => <button key={value} onClick={() => submitFeedback(value)}>{label}</button>)}</div></aside>}
+    {storyArc && <StoryArc story={storyArc} onClose={() => setStoryArc(null)} onShare={onShare} />}
+    {interestsOpen && <InterestEditor selected={interests} onClose={() => setInterestsOpen(false)} onSave={(next) => { onUpdateInterests(next); setInterestsOpen(false); }} />}
+  </section>;
+}
+
+function InterestEditor({ selected, onClose, onSave }: { selected: string[]; onClose: () => void; onSave: (interests: string[]) => void }) {
+  const [draft, setDraft] = useState(selected);
+  const dismiss = useModalBack(onClose);
+  const dialogRef = useDialogFocus();
+  const toggle = (tag: string) => setDraft((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]);
+  useEffect(() => {
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") dismiss(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [dismiss]);
+  return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}><aside ref={dialogRef} tabIndex={-1} onKeyDown={trapDialogFocus} className="interest-editor" role="dialog" aria-modal="true" aria-label="Edit your interests"><header><div><span>PERSONALISE YOUR FEED</span><h2>What are you curious about?</h2><p>Choose at least three. You can change these whenever you like.</p></div><button className="arc-close" onClick={dismiss} aria-label="Close interest editor">×</button></header><div className="interest-editor-grid">{interests.map(([tag,label,icon]) => <button key={tag} className={draft.includes(tag) ? "selected" : ""} onClick={() => toggle(tag)} aria-pressed={draft.includes(tag)}><span>{icon}</span><strong>{label}</strong><i>{draft.includes(tag) ? "✓" : "+"}</i></button>)}</div><footer><span>{draft.length} selected</span><button disabled={draft.length < 3} onClick={() => onSave(draft)}>Save interests</button></footer></aside></div>;
+}
+
+function ConsumerStory({ story, index, saved, onSave, onOpen, onShare, onPreference }: { story: Story; index: number; saved: boolean; onSave: () => void; onOpen: () => void; onShare: () => void; onPreference: (preference: StoryPreference | "hide-source") => void }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  return <article className={`consumer-story ${index === 0 ? "featured" : ""}`}>
+    <button className="story-media" onClick={onOpen} aria-label={`Understand ${story.title}`}><img src={story.image} alt={story.title} loading={index > 2 ? "lazy" : "eager"} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span>{story.tags[0] || "Now"}</span></button>
+    <div className="consumer-copy"><div className="consumer-meta"><span>{story.source}{story.sourceTier === 3 ? " · Official" : ""}</span><i /><span title={story.publishedAt || undefined}>{story.age}{story.publishedAt ? ` · ${publishedLabel(story.publishedAt)}` : ""}</span>{story.coverage > 1 && <span>{story.coverage} reports</span>}<div className="story-controls"><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button><button onClick={() => setMenuOpen((value) => !value)} aria-label="Tune this story" aria-expanded={menuOpen}>•••</button>{menuOpen && <div className="story-preference-menu">{[["more","More like this"],["less","Less like this"],["hidden","Hide story"],["hide-source",`Hide ${story.source}`]].map(([value,label]) => <button key={value} onClick={() => { onPreference(value as StoryPreference | "hide-source"); setMenuOpen(false); }}>{label}</button>)}</div>}</div></div><h2><Link onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0], properties: { placement: "headline" } })} href={`/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`}>{story.title}</Link></h2><p>{story.summary}</p><footer><button onClick={onOpen}>Catch me up <span>+</span></button><a onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] })} href={`/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`}>Read source ↗</a><button onClick={onShare} aria-label={`Create and send a story image for ${story.title}`}>Send ↗</button></footer></div>
+  </article>;
+}
+
+function MiniStory({ story, saved, onSave, onOpen }: { story: Story; saved: boolean; onSave: () => void; onOpen: () => void }) {
+  return <article className="mini-story"><button onClick={onOpen}><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span>{story.title}</span></button><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button></article>;
+}
+
+function StoryArc({ story, onClose, onShare }: { story: Story; onClose: () => void; onShare: (story: Story) => Promise<void> }) {
+  const readerUrl = `/reader?url=${encodeURIComponent(story.sourceUrl)}&title=${encodeURIComponent(story.title)}&source=${encodeURIComponent(story.source)}`;
+  const dismiss = useModalBack(onClose);
+  const dialogRef = useDialogFocus();
+  const [articleContext, setArticleContext] = useState<{ context: string; method: string } | null>(null);
+  useEffect(() => {
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") dismiss(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [dismiss]);
+  useEffect(() => {
+    const url = story.sourceUrl;
+    if (!url) { setArticleContext(null); return; }
+    let active = true; setArticleContext(null);
+    fetch(`/api/article-context?url=${encodeURIComponent(url)}`)
+      .then((response) => response.ok ? response.json() as Promise<{ context?: string; method?: string }> : null)
+      .then((data) => { if (active && data?.context) setArticleContext({ context: data.context, method: data.method || "metadata" }); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [story.sourceUrl]);
+  const showContext = articleContext && articleContext.context.trim().toLowerCase() !== story.summary.trim().toLowerCase().slice(0, Math.min(70, articleContext.context.trim().length)) ? articleContext : null;
+  const contextMethod = showContext?.method === "article" ? "structured article text" : showContext?.method === "metadata" ? "page description" : "opening paragraphs";
+  return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}><aside ref={dialogRef} tabIndex={-1} onKeyDown={trapDialogFocus} className="story-arc" role="dialog" aria-modal="true" aria-label="Catch me up"><header><div><span>CATCH ME UP · {story.tags.slice(0, 2).join(" · ")}</span><small>{story.coverage > 1 ? `${story.coverage} reports grouped` : story.source} · {story.age}{story.publishedAt ? ` · ${publishedLabel(story.publishedAt)}` : ""}</small></div><button className="arc-close" onClick={dismiss} aria-label="Close story context">×</button></header><div className="arc-layout"><div className="arc-lead"><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><h2>{story.title}</h2><p className="arc-summary">{story.summary}</p></div><section className="arc-insight">{showContext && <div className="from-article"><span>FROM THE ARTICLE</span><p>{showContext.context}</p><small>Extracted from the publisher’s page ({contextMethod}) · <a href={readerUrl}>open source ↗</a></small></div>}<div><span>COVERAGE</span><p>{story.related?.length ? story.related.map((item) => `${item.source}: ${item.title}`).join(" · ") : `${story.source} is the attributed publisher for the information currently available.`}</p></div><div><span>WHAT REMAINS OPEN</span><p>Details may change as responses and primary documents emerge. Use the original coverage before treating the development as settled.</p></div></section></div><footer><Link href={readerUrl}>Read the full source ↗</Link><button onClick={() => void onShare(story)}>Send as image</button></footer></aside></div>;
+}
+
+export function PersonalDetails({ profile, onClose, onSave, onGoogleLogin, onSignOut, onDelete }: { profile: PersonalProfile; onClose: () => void; onSave: (profile: PersonalProfile) => void; onGoogleLogin: () => void; onSignOut: () => void; onDelete: () => void }) {
+  const [draft, setDraft] = useState(profile);
+  const dismiss = useModalBack(onClose);
+  const dialogRef = useDialogFocus();
+  const uploadPhoto = (file?: File) => {
+    if (!file) return;
+    void resizePhoto(file)
+      .then((photo) => setDraft((current) => ({ ...current, photo })))
+      .catch((error: unknown) => window.alert(error instanceof Error ? error.message : "The image could not be used."));
+  };
+  useEffect(() => {
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") dismiss(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [dismiss]);
+  return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}><aside ref={dialogRef} tabIndex={-1} onKeyDown={trapDialogFocus} className="personal-details" role="dialog" aria-modal="true" aria-label="Personal details"><button className="arc-close" onClick={dismiss} aria-label="Close personal details">×</button><span>YOUR SHARING PROFILE</span><h2>Put your name on the story.</h2><p>Use your Google photo or upload one. It appears on the shared story image.</p>{!profile.googleSub && <button className="google-login" onClick={onGoogleLogin}><b>G</b> Continue with Google</button>}<label className="profile-photo-upload">{draft.photo ? <img src={draft.photo} alt="Your profile" /> : <strong>{draft.name.slice(0, 1) || "+"}</strong>}<input type="file" accept="image/*" onChange={(event) => uploadPhoto(event.target.files?.[0])} /><span>Change photo</span></label><label>Full name<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Your name" /></label><label>Title or role<input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="e.g. Curious citizen" /></label><button className="profile-save" disabled={!draft.name.trim()} onClick={() => { onSave(draft); dismiss(); }}>Save personal details</button>{profile.googleSub&&<div className="account-actions"><button onClick={onSignOut}>Sign out</button><button onClick={onDelete}>Delete account</button></div>}</aside></div>;
+}
+
+export function Brand() {
+  return <Link className="brand editorial-brand" href="/" aria-label="IntelFlow home"><img className="brand-mark" src="/brand/intelflow-mark.svg" alt="" /><span className="brand-lockup"><span className="wordmark">Intel<strong>Flow</strong></span><small>NEWS THAT MOVES</small></span></Link>;
+}

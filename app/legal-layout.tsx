@@ -6,7 +6,7 @@ export function LegalLayout({ kicker, title, children }: { kicker: string; title
     <main className="legal-shell">
       <header className="legal-header"><Link className="legal-brand" href="/">Intel<strong>Flow</strong></Link><Link href="/">← Back to briefing</Link></header>
       <article className="legal-content"><span className="kicker">{kicker}</span><h1>{title}</h1><p className="updated">Effective 9 December 2026</p>{children}</article>
-      <footer className="legal-footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclosure">Disclosure</a><a href="/contact">Contact</a><span>© 2026 IntelFlow · A product of Swarnim Capital</span></footer>
+      <footer className="legal-footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclosure">Disclosure</a><a href="/contact">Contact</a><a href="/delete-account">Delete account</a><span>© 2026 IntelFlow · A product of Swarnim Capital</span></footer>
     </main>
   );
 }

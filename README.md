@@ -23,11 +23,11 @@ The first version answered a different question: whether mutual fund distributor
 
 ## What it is
 
-IntelFlow reads thirty public RSS and Atom sources — regulators, business press, world news, science and sport — clusters near-duplicate stories, tags them by interest, and writes a short extractive brief for each. The brief is the publisher's own description cut at 68 words. Nothing is rewritten, there is no model call, and every card links out.
+IntelFlow reads forty verified public RSS and Atom sources — India-first regulators, business press, world news, science, sport and culture — clusters near-duplicate stories, tags them by role and interest, and writes a short extractive brief for each. The brief is the publisher's own description cut at the last complete sentence inside 68 words. Nothing is rewritten, there is no model call, and every card links out.
 
-Readers browse as a guest, then optionally sign in with Google to keep saves and interests across devices. Signed-in saves and interests write to a Cloudflare D1 database; the consumer “Send” action creates a local image, while the hidden Pro studio is the only path that creates hosted share links. The same database feeds a private admin dashboard with retention and share-conversion numbers, which are identity-level proxies rather than unique-person counts.
+Readers browse as a guest, then optionally sign in with Google to keep saves and interests across devices. Signed-in saves and interests write to a Cloudflare D1 database. The consumer “Send” action creates a local 1080×1350 story image (80% story material, 20% faded identity band with the reader’s name); the old Pro studio has been removed. The same database feeds a private admin dashboard with retention and share-conversion numbers, which are identity-level proxies rather than unique-person counts. Daily briefings are archived in KV and searchable from Explore; a service worker keeps the app shell and the last successful briefing available offline.
 
-The distributor surfaces remain in the codebase — share records still carry ARN, EUIN and disclaimer fields — but they are out of the navigation, recorded in `PRODUCT_NOTES.md` rather than left to be discovered.
+The hidden distributor/Pro UI was deleted on 2026-12-24; only the public share-record APIs remain for existing links.
 
 Thirty feeds resolve to one page, and a dead publisher costs one card, not the briefing.
 
@@ -43,7 +43,8 @@ browser
   |      +-- /_vinext/image optimisation with an allow-list of widths
   |      +-- vinext app router
   |
-  +--> /api/feed          30 RSS sources -> tag -> dedupe cluster -> rank -> balance -> JSON
+  +--> /api/feed          40 RSS sources -> clean -> tag -> dedupe cluster -> rank -> balance -> KV daily snapshot -> JSON
+  +--> /api/search        today + archived KV briefings (rate-limited)
   +--> /api/article-context publisher allow-list -> JSON-LD -> meta -> paragraphs -> 280 chars
   +--> /api/regulators     official regulator index; /api/regulator-document extracts PDF/XML text
   +--> /api/auth/google    verify Google ID token server-side -> D1 user -> HttpOnly cookie
@@ -71,7 +72,7 @@ browser
 - Added URL-addressable navigation and progressive feed loading, then unified client notes and the content studio into one surface.
 
 **2026-07-21 — Feed quality and the article-context endpoint**
-- Expanded to thirty sources across regulation, markets, personal finance, world, science and sport, with tiers and per-source caps.
+- Expanded to thirty sources across regulation, markets, personal finance, world, science and sport, with tiers and per-source caps (later 40 India-first sources).
 - Added the safe article-context endpoint, a regulator desk with a client digest, and a Company Impact research workflow.
 - Labelled the original article context source in the UI so a reader can see whether a brief came from structured data, metadata or the first paragraphs.
 
@@ -89,7 +90,7 @@ browser
 - **Reading other people's articles without becoming an open proxy.** The context endpoint accepts only HTTPS URLs on a 28-domain allow-list of publishers and regulators, rejects credentials and non-443 ports, follows redirects manually for at most three fetches (two redirects) with the same check on each hop, reads at most 1.5 MB with a 4.5-second timeout, and reports which extraction method worked (`article`, `metadata`, `paragraphs` or `unavailable`). Anything else returns an empty context, not a scrape. Result: briefs can be enriched without the server being usable to fetch arbitrary URLs.
 - **A share card is a claim about a source, so the source is server-derived.** The create endpoint re-checks the source URL against the allow-list, derives the publisher name from that URL instead of trusting free text, caps every text field, accepts only a base64 PNG under 900 KB inside a 1.5 MB body, and rejects cross-site or missing-Origin requests. The image goes to KV with an expiry matching the link; the D1 insert carries the SHA-256 of a random owner token rather than the token. If the database write fails, the KV object is deleted. Links expire in 7, 30 or 90 days and can be revoked. The note, DO/DON’T and disclaimer remain written by the sharer and are labelled as such on the public page.
 - **Sign-in without running an auth server.** The client receives a Google ID token; the server verifies it against the token endpoint and checks the audience, subject, verified email and expiry before touching the database, then issues an `HttpOnly; Secure; SameSite=Lax` cookie clamped to the remaining token lifetime. Admin access is a separate server-side email allow-list. Account deletion removes saves, blanks the user row and anonymises events instead of deleting them, so metric history stays valid without keeping an identity. Result: no password storage, no long-lived session, and a delete that means something.
-- **Thirty feeds, cached briefly.** The feed is fetched live into the Worker Cache API for a short window, so repeated page views do not all fan out to thirty publishers. Each fetch has a 5-second abort, reads at most 4 MB and returns a per-source health record (`live`, `empty`, `timeout`, `unavailable`) instead of failing the page. Stories older than seven days or dated more than a day ahead are dropped, duplicates are clustered by normalised title and token overlap inside a 72-hour window, the cluster count becomes a coverage badge, and a fixed category sequence fills the opening screen. Result: one dead publisher degrades one card, the response reports how many sources were actually live, and the first request in each cache window still pays the full fan-out cost.
+- **Forty feeds, cached briefly.** The feed is fetched live into the Worker Cache API for a short window, so repeated page views do not all fan out to forty publishers. Each fetch has a 5-second abort, reads at most 4 MB and returns a per-source health record (`live`, `empty`, `timeout`, `unavailable`) plus a source role (`essential`, `specialist`, `light`) instead of failing the page. Chrome and routine filler are stripped; stories older than 36 hours are kept out of the top 20; duplicates are clustered by normalised tokens, entities and numbers inside a 24–48 hour window; the cluster count becomes a coverage badge; ranking uses quality floors, India relevance and per-source/publisher/category caps instead of forcing categories. Result: one dead publisher degrades one card, the response reports how many sources were actually live, and the first request in each cache window still pays the full fan-out cost. Each generated briefing is also written to KV as `daily:YYYY-MM-DD` for the archive and search.
 
 ## What it cost and what it returned
 
@@ -104,7 +105,7 @@ Four rebuilds of one dashboard is a fast way to find out who the customer is not
 
 - I built three weeks of distributor tooling before asking a distributor to open it. The rebuild sequence on 2026-07-23 was evidence arriving late, not a design problem to be solved with another layout.
 - Attribution-first was the only durable idea in the first version and it was treated as a detail of the workspace. It should have been the pitch, and the workspace should have been the feature.
-- The distributor code is still in a public repository, half-hidden. Either the audience returns or the ARN/EUIN fields, client notes and content studio should be deleted; carrying them is a maintenance cost and a confusing read.
+- The distributor code was deleted from the client on 2026-12-24; share-record API fields (ARN/EUIN) remain only for existing links.
 - Ingestion still runs on the request path (now behind a short cache), so the first request in a cache window still pays the full fan-out cost. A cron ingester remains the right next step.
 - The OAuth client ID still sits in source instead of Worker configuration. That is a shortcut the first deploy took and the second deploy inherited.
 

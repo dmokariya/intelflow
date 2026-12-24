@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import AnalyticsConsent from "./analytics-consent";
+import ServiceWorkerRegister from "./service-worker-register";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://intelflow.in"),
@@ -30,12 +31,26 @@ export const metadata: Metadata = {
     description: "Know what people are talking about — and why it matters — in five calmer minutes.",
     images: ["/og-intelflow.jpg"],
   },
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }], shortcut: "/favicon.svg", apple: "/favicon.svg" },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.svg",
+    apple: "/icons/icon-180.png",
+  },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "IntelFlow" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#071012" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#071012",
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const structuredData = { "@context": "https://schema.org", "@type": "NewsMediaOrganization", name: "IntelFlow", url: "https://intelflow.in", logo: "https://intelflow.in/favicon.svg", parentOrganization: { "@type": "Organization", name: "Swarnim Capital" }, contactPoint: { "@type": "ContactPoint", email: "hello@swarnimcapital.com", contactType: "customer support", areaServed: "IN" } };
-  return <html lang="en-IN"><head><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /></head><body>{children}<AnalyticsConsent /></body></html>;
+  return <html lang="en-IN"><head><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /></head><body>{children}<AnalyticsConsent /><ServiceWorkerRegister /></body></html>;
 }
