@@ -1,4 +1,4 @@
-import type { PersonalProfile, Story } from "./consumer-types";
+import { storyCategoryLabel, type PersonalProfile, type Story } from "./consumer-types";
 
 export function imageFrom(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => { const image = new Image(); image.crossOrigin = "anonymous"; image.onload = () => resolve(image); image.onerror = reject; image.src = url; });
@@ -73,11 +73,12 @@ export async function createShareImage(story: Story, profile: PersonalProfile) {
   context.beginPath(); context.moveTo(margin + 28, 86); context.lineTo(margin + 41, 86); context.lineTo(margin + 28, 110); context.closePath(); context.fill();
   context.fillStyle = cream; context.font = `800 34px ${sans}`; context.textAlign = "left"; context.textBaseline = "alphabetic";
   context.fillText("IntelFlow", margin + 70, 109);
+  const isLightStory = story.sourceRole === "light" || story.role === "light" || ["culture", "sports"].includes(story.category || "");
   context.fillStyle = "rgba(247, 239, 223, 0.48)"; context.font = `700 15px ${sans}`; context.textAlign = "right";
-  context.fillText("THE DAILY SIGNAL", width - margin, 105); context.textAlign = "left";
+  context.fillText(isLightStory ? "DAILY BRIEFING" : "THE DAILY SIGNAL", width - margin, 105); context.textAlign = "left";
 
   // Topic tag.
-  const topic = ((story.category || story.tags?.[0] || "Top story").toString().trim() || "Top story").toUpperCase();
+  const topic = storyCategoryLabel(story).toUpperCase();
   context.font = `800 19px ${sans}`;
   const topicText = truncateLine(topic, 560);
   const topicWidth = Math.min(660, context.measureText(topicText).width + 44);
@@ -96,10 +97,11 @@ export async function createShareImage(story: Story, profile: PersonalProfile) {
   let cursor = titleStart + Math.max(1, titleLines.length) * titleLineHeight;
   const summary = (story.summary || "").trim();
   if (summary) {
-    const summarySize = 29; const summaryLineHeight = 40;
-    context.fillStyle = "rgba(247, 239, 223, 0.76)"; context.font = `400 ${summarySize}px ${serif}`;
+    const summarySize = 32; const summaryLineHeight = 44;
+    context.fillStyle = "rgba(247, 239, 223, 0.8)"; context.font = `400 ${summarySize}px ${serif}`;
     const summaryTop = cursor + 14;
-    const summaryLines = wrapLines(summary, contentWidth, 4);
+    const maxSummaryLines = Math.max(1, Math.min(4, Math.floor((956 - 18 - summaryTop) / summaryLineHeight)));
+    const summaryLines = wrapLines(summary, contentWidth, maxSummaryLines);
     summaryLines.forEach((line, index) => context.fillText(line, margin, summaryTop + index * summaryLineHeight));
     cursor = summaryTop + summaryLines.length * summaryLineHeight;
   }
@@ -110,15 +112,15 @@ export async function createShareImage(story: Story, profile: PersonalProfile) {
   const ruleY = 956;
   context.strokeStyle = "rgba(247, 239, 223, 0.16)"; context.lineWidth = 1.5;
   context.beginPath(); context.moveTo(margin, ruleY); context.lineTo(width - margin, ruleY); context.stroke();
-  context.fillStyle = gold; context.font = `800 15px ${sans}`; context.fillText("PUBLISHER", margin, 992);
-  context.fillStyle = cream; context.font = `800 25px ${sans}`;
-  context.fillText(truncateLine((story.source || sourceHost).toUpperCase(), 580), margin, 1026);
+  context.fillStyle = gold; context.font = `800 16px ${sans}`; context.fillText("PUBLISHER", margin, 992);
+  context.fillStyle = cream; context.font = `800 27px ${sans}`;
+  context.fillText(truncateLine((story.source || sourceHost).toUpperCase(), 560), margin, 1026);
   const meta = [story.age, sourceHost].filter(Boolean).join("  ·  ");
-  context.fillStyle = muted; context.font = `600 18px ${sans}`;
-  context.fillText(truncateLine(meta, 620), margin, 1054);
+  context.fillStyle = muted; context.font = `600 19px ${sans}`;
+  context.fillText(truncateLine(meta, 600), margin, 1054);
   context.textAlign = "right";
-  context.fillStyle = gold; context.font = `800 15px ${sans}`; context.fillText("PUBLISHER EXCERPT", width - margin, 992);
-  context.fillStyle = muted; context.font = `600 18px ${sans}`; context.fillText("source link included", width - margin, 1026);
+  context.fillStyle = gold; context.font = `800 16px ${sans}`; context.fillText("PUBLISHER EXCERPT", width - margin, 992);
+  context.fillStyle = muted; context.font = `600 19px ${sans}`; context.fillText(truncateLine(`Full story at ${sourceHost}`, 350), width - margin, 1026);
   context.fillStyle = "rgba(247, 239, 223, 0.42)"; context.font = `600 16px ${sans}`; context.fillText("intelflow.in", width - margin, 1054);
   context.textAlign = "left";
 
@@ -167,7 +169,7 @@ export async function createShareImage(story: Story, profile: PersonalProfile) {
   context.strokeStyle = "rgba(247, 239, 223, 0.1)"; context.lineWidth = 1;
   context.beginPath(); context.moveTo(margin, footerRuleY); context.lineTo(width - margin, footerRuleY); context.stroke();
   context.fillStyle = "rgba(216, 182, 92, 0.78)"; context.font = `800 14px ${sans}`;
-  context.fillText("SAVED FROM INTELFLOW", margin, 1330);
+  context.fillText("SHARED VIA INTELFLOW", margin, 1330);
   context.textAlign = "right"; context.fillStyle = "rgba(247, 239, 223, 0.42)"; context.font = `600 14px ${sans}`;
   context.fillText("intelflow.in", width - margin, 1330); context.textAlign = "left";
 

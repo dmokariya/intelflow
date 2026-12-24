@@ -50,10 +50,37 @@ export type Story = {
   sourceTier?: number;
   category?: string;
   importance?: number;
+  summaryOrigin?: string;
   role?: "essential" | "specialist" | "light" | string;
   sourceRole?: "essential" | "specialist" | "light" | string;
   related?: Array<{ title: string; source: string; sourceUrl: string; age: string }>;
 };
+
+const categoryLabels: Record<string, string> = {
+  regulation: "Policy",
+  "india-markets": "Markets",
+  "personal-finance": "Money",
+  "us-markets": "Global markets",
+  economy: "Economy",
+  business: "Business",
+  technology: "Tech",
+  world: "World",
+  culture: "Culture",
+  health: "Health",
+  sports: "Sport",
+  science: "Science",
+};
+
+export function storyCategoryLabel(story: Pick<Story, "category" | "tags">): string {
+  if (story.category === "world" && story.tags.includes("India")) return "India";
+  if (story.category && categoryLabels[story.category]) return categoryLabels[story.category];
+  return story.tags[0] || "Briefing";
+}
+
+export function publisherShortName(source: string): string {
+  const short = String(source || "").split(/\s+[—–-]\s+/)[0]?.trim();
+  return short || String(source || "the publisher").trim();
+}
 
 export const onboardingPersonas = [
   { id: "markets", label: "Markets & Money", blurb: "Markets, economy, policy and personal finance", icon: "↗", tags: ["Markets", "Economy", "Regulation", "Personal Finance", "Business", "India"] },

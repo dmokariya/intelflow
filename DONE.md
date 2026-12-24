@@ -219,6 +219,25 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
 - **T72 (partial)** First rubric audit pass completed against the after
   fixture; weekly cadence and the Android front remain gated by T51–T59.
 
+### Text, card and share-card polish (same day)
+
+- Feed header: date-led eyebrow, `Today’s briefing.` headline, publisher/time
+  subtitle (`30 publishers · updated …`) and byline moved to a footer.
+- Unified CTAs (`Quick read`, `Read on <publisher> ↗`, `Share image`); card
+  meta shows relative age only, absolute time lives in Quick read.
+- Category chips use reader labels (`Policy`, `Markets`, `Money`, `Tech`,
+  `Culture`, `Sport` …); coverage reads `Covered by N reports`; cards label
+  `Publisher excerpt` and collapse neutral fallbacks to “open original”.
+- Quick read: removed the generic “What remains open” block; related coverage
+  is now a clickable source list; “From the article” kept.
+- Lead card styled (`.consumer-story.featured`); onboarding and empty-library
+  copy tightened.
+- Share card: `SHARED VIA INTELFLOW`, `Full story at <host>`, light-story header
+  `DAILY BRIEFING`, excerpt 29px → 32px with dynamic line clamp, source row
+  enlarged.
+- True near-black dark theme (`#071012` / `#0e1a1c`, cream text) replacing the
+  grey `#292d32` theme, plus dark overrides for buttons and cards.
+
 ### Verification
 
 ```bash

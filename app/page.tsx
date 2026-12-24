@@ -52,7 +52,6 @@ export default function Home() {
   const [activeSources, setActiveSources] = useState(0);
   const [contributingSources, setContributingSources] = useState(0);
   const [sourceHealth, setSourceHealth] = useState<SourceHealth[]>([]);
-  const [sourceCount, setSourceCount] = useState(0);
 
   useEffect(() => {
     const appliedResetVersion = storage.get("intelflow:consumer-reset-version", 0);
@@ -165,7 +164,6 @@ export default function Home() {
         if (data.generatedAt) setLastUpdated(`${new Date(data.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${offline ? " · offline copy" : ""}`);
         if (typeof data.activeSources === "number") setActiveSources(data.activeSources);
         if (typeof data.contributingSources === "number") setContributingSources(data.contributingSources);
-        if (typeof data.sources === "number") setSourceCount(data.sources);
       })
       .catch((error: unknown) => {
         setFeedState("error");
@@ -407,7 +405,7 @@ export default function Home() {
             <section className="onboarding-copy">
               <span className="eyebrow">YOUR DAILY BRIEF</span>
               <h1>What are you<br />curious about?</h1>
-              <p>Pick a few things you want to understand. Your feed will get smarter from there.</p>
+              <p>Pick what you care about. No account needed; you can change this anytime.</p>
             </section>
             <section className="interest-grid" aria-label="Choose your interests">
               {interests.map(([tag, label, icon]) => {
@@ -473,7 +471,7 @@ export default function Home() {
 
       <div className={`feed-status ${feedState} ${refreshing ? "refreshing" : ""}`} role="status" title={sourceHealth.filter((source) => source.status !== "live").map((source) => `${source.name}: ${source.status}`).join("\n") || undefined}>
         <span>
-          {feedState === "loading" ? "Loading live sources…" : feedState === "error" ? (feedStories.length ? `Refresh failed. Showing the last successful briefing${lastUpdated ? ` from ${lastUpdated}` : ""}.` : "Live feed unavailable. Headlines below are not shown until a source responds.") : `${activeSources || 0} of ${sourceCount || 30} sources live${contributingSources ? ` · ${contributingSources} contributing` : ""}${sourceHealth.some((source) => source.status !== "live") ? ` · ${sourceHealth.filter((source) => source.status !== "live").length} failed` : ""}${lastUpdated ? ` · updated ${lastUpdated}` : ""}`}
+          {feedState === "loading" ? "Loading live briefing…" : feedState === "error" ? (feedStories.length ? `Refresh failed. Showing the last successful briefing${lastUpdated ? ` from ${lastUpdated}` : ""}.` : "Live feed unavailable. Headlines below are not shown until a source responds.") : `${contributingSources || activeSources} publishers${lastUpdated ? ` · updated ${lastUpdated}` : ""}${sourceHealth.some((source) => source.status !== "live") ? ` · ${sourceHealth.filter((source) => source.status !== "live").length} limited` : ""}`}
         </span>
         {feedState === "error" && <button type="button" onClick={() => loadFeed(true)}>Retry</button>}
       </div>
@@ -491,7 +489,6 @@ export default function Home() {
         feedError={feedError}
         activeSources={activeSources}
         contributingSources={contributingSources}
-        sourceCount={sourceCount}
         onRefresh={() => { productEvent("feed_refreshed", { properties: { viewed_count: viewedStories.length } }); loadFeed(true); }}
         onNavigate={navigate}
         onChooseTopic={chooseTopic}
