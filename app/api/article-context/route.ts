@@ -78,12 +78,33 @@ function metaDescription(html: string) {
   return "";
 }
 
-function paragraphText(html: string) {
+function paragraphList(html: string) {
   return Array.from(html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
     .map((match) => cleanText(match[1]))
-    .filter((text) => text.length >= 65 && !/cookies?|subscribe|newsletter|sign in|privacy policy/i.test(text))
-    .slice(0, 3)
-    .join(" ");
+    .filter((text) => text.length >= 65 && !/cookies?|subscribe|newsletter|sign in|privacy policy|advertisement/i.test(text))
+    .slice(0, 4)
+    .map((text) => truncateAtBoundary(text, 500));
+}
+
+function truncateAtBoundary(value: string, limit: number) {
+  const text = value.trim();
+  if (text.length <= limit) return text;
+  const slice = text.slice(0, limit);
+  const sentenceEnd = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("? "), slice.lastIndexOf("! "));
+  if (sentenceEnd > limit * 0.55) return slice.slice(0, sentenceEnd + 1).trim();
+  const wordEnd = slice.lastIndexOf(" ");
+  return `${slice.slice(0, wordEnd > 0 ? wordEnd : limit).trimEnd()}…`;
+}
+
+function readerExcerpt(article: string, metadata: string, html: string) {
+  if (article) {
+    const cleaned = cleanText(article);
+    const words = cleaned.split(/\s+/).filter(Boolean);
+    if (words.length > 180) return truncateAtBoundary(words.slice(0, 180).join(" "), 1400);
+    return truncateAtBoundary(cleaned, 1400);
+  }
+  if (metadata) return truncateAtBoundary(metadata, 700);
+  return paragraphList(html).join("\n\n");
 }
 
 async function readBounded(response: Response, maximumBytes = 1_500_000) {
@@ -144,10 +165,11 @@ export async function GET(request: NextRequest) {
     const html = await fetchPublisherPage(new URL(source));
     const article = jsonLdText(html);
     const metadata = article ? "" : metaDescription(html);
-    const paragraphs = article || metadata ? "" : paragraphText(html);
+    const paragraphs = article || metadata ? "" : paragraphList(html).join(" ");
     const context = conciseContext(article || metadata || paragraphs);
     const method = context ? (article ? "article" : metadata ? "metadata" : "paragraphs") : "unavailable";
-    return NextResponse.json({ context, method }, { headers: cacheHeaders });
+    const excerpt = method === "unavailable" ? "" : readerExcerpt(article, metadata, html);
+    return NextResponse.json({ context, method, excerpt }, { headers: cacheHeaders });
   } catch {
     return NextResponse.json({ context: "", method: "unavailable" }, { headers: cacheHeaders });
   }

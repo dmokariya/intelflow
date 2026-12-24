@@ -164,6 +164,7 @@ function normaliseHttpUrl(value: string, base: string) {
     const url = new URL(text, base);
     if (url.protocol !== "http:" && url.protocol !== "https:") return "";
     if (url.username || url.password) return "";
+    if (url.protocol === "http:" && /(?:^|\.)(?:trai\.gov\.in|pib\.gov\.in|sebi\.gov\.in|rbi\.org\.in)$/i.test(url.hostname)) url.protocol = "https:";
     return url.toString();
   } catch {
     return "";

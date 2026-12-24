@@ -10,6 +10,16 @@ existing PWA. No native rewrite. Keep one codebase and web updates.
 Scope for one week: **Play Store internal/closed testing track**, not public
 production. Public production follows only when the open gates below are green.
 
+## Reading experience note (2026-12-24)
+
+Publisher pages block iframe embedding (`X-Frame-Options: SAMEORIGIN` /
+`frame-ancestors 'self'`), so the app keeps readers inside IntelFlow with its
+own Quick read + `/reader` excerpt view and swipe navigation. If the full
+publisher page must stay inside the Android app, TWA cannot do that; switch the
+shell to Capacitor with an in-app WebView reader and native Google Sign-In
+(Credential Manager), keeping Custom Tabs as fallback. TWA + Custom Tabs
+otherwise keeps the app flow with a Chrome sheet for full articles.
+
 ## Decisions needed before starting (owner: Dinesh)
 
 1. **Play Console account type** — organization (Swarnim Capital, with D-U-N-S)

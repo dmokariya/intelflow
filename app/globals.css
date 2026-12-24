@@ -1066,3 +1066,24 @@ html[data-theme="dark"] .consumer-copy h2 .story-headline{color:var(--news-text)
 .reader-handoff-meta{margin:0;color:var(--news-muted);font-size:11px}
 @media(max-width:620px){.reader-handoff{margin:14px auto 40px;padding:24px 18px;border-radius:16px}.reader-handoff h1{font-size:27px}.reader-handoff-actions a{width:100%}}
 html[data-theme="dark"] .reader-open-primary{color:#071012}
+
+/* In-app reader navigation: swipe/keyboard between stories, in-app reader excerpt. */
+.story-arc>header .arc-nav{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.story-arc>header .arc-nav>button{min-height:40px;min-width:40px;padding:0 10px;display:grid;place-items:center;color:var(--news-text);border:1px solid var(--news-line);border-radius:9px;background:var(--news-bg);font-size:15px;font-weight:800;cursor:pointer}
+.story-arc>header .arc-nav>button:disabled{opacity:.35;cursor:not-allowed}
+.story-arc>header .arc-nav>span{min-width:54px;text-align:center;color:var(--news-muted);font-size:11px;font-weight:800}
+.story-arc>header .arc-nav .arc-close{float:none;width:40px;height:40px;padding:0;font-size:22px;border-radius:50%}
+.arc-swipe-hint{margin:0;padding:8px 18px 12px;color:var(--news-muted);font-size:11px;text-align:center}
+.story-arc .from-article p{white-space:pre-line}
+.reader-handoff-context p{white-space:pre-line}
+.reader-handoff-loading{color:var(--news-muted)!important;font-style:italic}
+.reader-handoff-actions .reader-open-primary{color:#fff;background:var(--news-blue)}
+.reader-handoff-actions a:not(.reader-open-primary){color:var(--news-text);border:1px solid var(--news-line);background:transparent}
+.reader-back{display:grid;place-items:center;cursor:pointer}
+html[data-theme="dark"] .story-arc>header .arc-nav>button{color:var(--news-text);background:#17282c;border-color:var(--news-line)}
+@media(max-width:700px){
+  .story-arc>header{flex-wrap:wrap;gap:8px}
+  .story-arc>header .arc-nav{width:100%;justify-content:space-between}
+  .story-arc>header .arc-nav>span{flex:1}
+  .arc-swipe-hint{padding:6px 12px 10px}
+}

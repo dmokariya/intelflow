@@ -252,6 +252,23 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
   (PIB, TRAI, Business Standard, Business Today, Deccan Herald, The Federal,
   Inc42, Entrackr, YourStory, The Guardian, Al Jazeera, ESPNcricinfo).
 
+### In-app reading and swipe navigation (same day)
+
+- Confirmed publisher pages block framing, so the app now keeps readers in
+  IntelFlow using its own reader view: Quick read shows the card excerpt plus a
+  longer publisher excerpt extracted server-side (capped ~180 words, labelled
+  "From the article · publisher excerpt") from `app/api/article-context/route.ts`.
+- StoryArc supports swipe left/right between feed stories, swipe right on the
+  first story to close, ArrowLeft/ArrowRight/Escape, prev/next controls and an
+  `N / total` counter; hardware back still closes via history state.
+- Card headline opens Quick read; related coverage opens the in-app `/reader`
+  page (same tab, swipe right / back to return) showing the extracted excerpt;
+  "Open original ↗" remains as a secondary external fallback.
+- `/reader` is now an in-app reader page with excerpt, theme toggle, back
+  button, swipe-right back gesture and Open original button.
+- Trusted publisher fetch normalises http regulator links to https for
+  TRAI/PIB/SEBI/RBI.
+
 ### Verification
 
 ```bash

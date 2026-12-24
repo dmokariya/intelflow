@@ -136,7 +136,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests,
       <div className="source-chips">{sourceNames.map((name) => { const muted = feedPreferences.sources[name] === "hidden"; const health = sourceHealth.find((item) => item.name === name); return <button key={name} type="button" className={muted ? "muted" : ""} onClick={() => onToggleSource(name)} aria-pressed={!muted}><strong>{name}</strong><span>{muted ? "Muted · tap to follow" : health && health.status !== "live" ? `Limited (${health.status})` : "Following"}</span></button>; })}</div>
     </section>
     <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
-    {storyArc && <StoryArc story={storyArc} onClose={() => setStoryArc(null)} onShare={onShare} />}
+    {storyArc && <StoryArc story={storyArc} stories={currentStories} onSelect={(next) => onOpenStory(next, () => { productEvent("storyarc_opened", { storyId: next.id, topic: next.tags[0] }); setStoryArc(next); })} onClose={() => setStoryArc(null)} onShare={onShare} />}
   </section>;
 
   return <section className="consumer-surface">
@@ -149,7 +149,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests,
     {page !== "saved" && <button className="discover-more" onClick={() => onNavigate("explore")}>Explore your topics <span>→</span></button>}
     {page === "feed" && !feedbackSent && <aside className="scroll-feedback"><div><span>ONE QUICK QUESTION</span><strong>What made you stop scrolling?</strong></div><div>{[["useful_story","Found something useful"],["caught_up","I’m caught up"],["repetitive","Too repetitive"],["not_relevant","Not relevant"]].map(([value,label]) => <button key={value} onClick={() => submitFeedback(value)}>{label}</button>)}</div></aside>}
     <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
-    {storyArc && <StoryArc story={storyArc} onClose={() => setStoryArc(null)} onShare={onShare} />}
+    {storyArc && <StoryArc story={storyArc} stories={currentStories} onSelect={(next) => onOpenStory(next, () => { productEvent("storyarc_opened", { storyId: next.id, topic: next.tags[0] }); setStoryArc(next); })} onClose={() => setStoryArc(null)} onShare={onShare} />}
     {interestsOpen && <InterestEditor selected={interests} onClose={() => setInterestsOpen(false)} onSave={(next) => { onUpdateInterests(next); setInterestsOpen(false); }} />}
   </section>;
 }
@@ -174,7 +174,7 @@ function ConsumerStory({ story, index, saved, onSave, onOpen, onShare, onPrefere
   const openSource = () => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] });
   return <article className={`consumer-story ${index === 0 ? "featured" : ""}`}>
     <button className="story-media" onClick={onOpen} aria-label={`Quick read: ${story.title}`}><img src={story.image} alt={story.title} loading={index > 2 ? "lazy" : "eager"} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span>{storyCategoryLabel(story)}</span></button>
-    <div className="consumer-copy"><div className="consumer-meta"><span>{story.source}{story.sourceTier === 3 ? " · Official" : ""}</span><i /><span title={story.publishedAt || undefined}>{story.age}</span><div className="story-controls"><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button><button onClick={() => setMenuOpen((value) => !value)} aria-label="Tune this story" aria-expanded={menuOpen}>•••</button>{menuOpen && <div className="story-preference-menu">{[["more","More like this"],["less","Less like this"],["hidden","Hide story"],["hide-source",`Hide ${story.source}`]].map(([value,label]) => <button key={value} onClick={() => { onPreference(value as StoryPreference | "hide-source"); setMenuOpen(false); }}>{label}</button>)}</div>}</div></div><h2><button onClick={onOpen} className="story-headline">{story.title}</button></h2>{story.coverage > 1 && <div className="coverage-note">Covered by {story.coverage} reports</div>}{isFallback ? <p className="excerpt-fallback">No publisher excerpt available — <a onClick={openSource} href={story.sourceUrl} target="_blank" rel="noreferrer">open original ↗</a></p> : <><span className="excerpt-label">Publisher excerpt</span><p>{story.summary}</p></>}<footer><button onClick={onOpen}>Quick read</button><a onClick={openSource} href={story.sourceUrl} target="_blank" rel="noreferrer">Read on {publisher} ↗</a><button onClick={onShare} aria-label={`Create and send a story image for ${story.title}`}>Share image</button></footer></div>
+    <div className="consumer-copy"><div className="consumer-meta"><span>{story.source}{story.sourceTier === 3 ? " · Official" : ""}</span><i /><span title={story.publishedAt || undefined}>{story.age}</span><div className="story-controls"><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button><button onClick={() => setMenuOpen((value) => !value)} aria-label="Tune this story" aria-expanded={menuOpen}>•••</button>{menuOpen && <div className="story-preference-menu">{[["more","More like this"],["less","Less like this"],["hidden","Hide story"],["hide-source",`Hide ${story.source}`]].map(([value,label]) => <button key={value} onClick={() => { onPreference(value as StoryPreference | "hide-source"); setMenuOpen(false); }}>{label}</button>)}</div>}</div></div><h2><button onClick={onOpen} className="story-headline">{story.title}</button></h2>{story.coverage > 1 && <div className="coverage-note">Covered by {story.coverage} reports</div>}{isFallback ? <p className="excerpt-fallback">No publisher excerpt available — <a onClick={openSource} href={story.sourceUrl} target="_blank" rel="noreferrer">open original ↗</a></p> : <><span className="excerpt-label">Publisher excerpt</span><p>{story.summary}</p></>}<footer><button onClick={onOpen}>Quick read</button><a onClick={openSource} href={story.sourceUrl} target="_blank" rel="noreferrer" aria-label={`Open original on ${publisher}`}>Open original ↗</a><button onClick={onShare} aria-label={`Create and send a story image for ${story.title}`}>Share image</button></footer></div>
   </article>;
 }
 
@@ -182,31 +182,51 @@ function MiniStory({ story, saved, onSave, onOpen }: { story: Story; saved: bool
   return <article className="mini-story"><button onClick={onOpen}><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span>{story.title}</span></button><button onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? "★" : "☆"}</button></article>;
 }
 
-function StoryArc({ story, onClose, onShare }: { story: Story; onClose: () => void; onShare: (story: Story) => Promise<void> }) {
+function StoryArc({ story, stories, onSelect, onClose, onShare }: { story: Story; stories: Story[]; onSelect: (story: Story) => void; onClose: () => void; onShare: (story: Story) => Promise<void> }) {
   const dismiss = useModalBack(onClose);
   const dialogRef = useDialogFocus();
-  const [articleContext, setArticleContext] = useState<{ context: string; method: string } | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const [articleContext, setArticleContext] = useState<{ context: string; excerpt?: string; method: string } | null>(null);
+  const list = stories.length ? stories : [story];
+  const index = Math.max(0, list.findIndex((item) => item.id === story.id));
+  const goNext = () => { if (index < list.length - 1) onSelect(list[index + 1]); };
+  const goPrev = () => { if (index > 0) onSelect(list[index - 1]); else dismiss(); };
   useEffect(() => {
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") dismiss(); };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [dismiss]);
+    const items = stories.length ? stories : [story];
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") dismiss();
+      else if (event.key === "ArrowRight") { if (index < items.length - 1) onSelect(items[index + 1]); }
+      else if (event.key === "ArrowLeft") { if (index > 0) onSelect(items[index - 1]); else dismiss(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dismiss, index, stories, story, onSelect]);
   useEffect(() => {
     const url = story.sourceUrl;
     if (!url) { setArticleContext(null); return; }
     let active = true; setArticleContext(null);
     fetch(`/api/article-context?url=${encodeURIComponent(url)}`)
-      .then((response) => response.ok ? response.json() as Promise<{ context?: string; method?: string }> : null)
-      .then((data) => { if (active && data?.context) setArticleContext({ context: data.context, method: data.method || "metadata" }); })
+      .then((response) => response.ok ? response.json() as Promise<{ context?: string; excerpt?: string; method?: string }> : null)
+      .then((data) => { if (active && (data?.context || data?.excerpt)) setArticleContext({ context: data.context || "", excerpt: data.excerpt, method: data.method || "metadata" }); })
       .catch(() => undefined);
     return () => { active = false; };
   }, [story.sourceUrl]);
-  const showContext = articleContext && articleContext.context.trim().toLowerCase() !== story.summary.trim().toLowerCase().slice(0, Math.min(70, articleContext.context.trim().length)) ? articleContext : null;
-  const contextMethod = showContext?.method === "article" ? "structured article text" : showContext?.method === "metadata" ? "page description" : "opening paragraphs";
+  const contextBody = articleContext?.excerpt || articleContext?.context || "";
+  const showContext = contextBody && contextBody.trim().toLowerCase() !== story.summary.trim().toLowerCase().slice(0, Math.min(70, contextBody.trim().length)) ? contextBody : "";
+  const contextMethod = articleContext?.method === "article" ? "structured article text" : articleContext?.method === "metadata" ? "page description" : "opening paragraphs";
   const isFallback = story.summaryOrigin === "neutral-fallback";
   const related = story.related?.filter((item) => item.sourceUrl && item.title) || [];
   const publisher = publisherShortName(story.source);
-  return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}><aside ref={dialogRef} tabIndex={-1} onKeyDown={trapDialogFocus} className="story-arc" role="dialog" aria-modal="true" aria-label="Quick read"><header><div><span>QUICK READ · {storyCategoryLabel(story).toUpperCase()}</span><small>{story.coverage > 1 ? `Covered by ${story.coverage} reports` : story.source} · {story.age}{story.publishedAt ? ` · ${publishedLabel(story.publishedAt)}` : ""}</small></div><button className="arc-close" onClick={dismiss} aria-label="Close story context">×</button></header><div className="arc-layout"><div className="arc-lead"><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><h2>{story.title}</h2><span className="excerpt-label">{isFallback ? "No publisher excerpt" : "Publisher excerpt"}</span><p className="arc-summary">{story.summary}</p></div><section className="arc-insight">{showContext && <div className="from-article"><span>FROM THE ARTICLE</span><p>{showContext.context}</p><small>Extracted from the publisher’s page ({contextMethod}) · <a href={story.sourceUrl} target="_blank" rel="noreferrer">open source ↗</a></small></div>}<div><span>COVERAGE</span>{related.length ? <ul className="related-list">{related.map((item, index) => <li key={`${item.sourceUrl}-${index}`}><a onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0], properties: { placement: "coverage" } })} href={item.sourceUrl} target="_blank" rel="noreferrer">{item.title}</a><small>{item.source}{item.age ? ` · ${item.age}` : ""}</small></li>)}</ul> : <p>{story.source} is the attributed publisher for the information currently available.</p>}</div></section></div><footer><a href={story.sourceUrl} target="_blank" rel="noreferrer" onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] })}>Read on {publisher} ↗</a><button onClick={() => void onShare(story)}>Share image</button></footer></aside></div>;
+  const onTouchStart = (event: React.TouchEvent<HTMLElement>) => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; };
+  const onTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
+    const start = touchStart.current; touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x; const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (dx < 0) goNext(); else goPrev();
+  };
+  return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}><aside ref={dialogRef} tabIndex={-1} onKeyDown={trapDialogFocus} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="story-arc" role="dialog" aria-modal="true" aria-label="Quick read"><header><div><span>QUICK READ · {storyCategoryLabel(story).toUpperCase()}</span><small>{story.coverage > 1 ? `Covered by ${story.coverage} reports` : story.source} · {story.age}{story.publishedAt ? ` · ${publishedLabel(story.publishedAt)}` : ""}</small></div><div className="arc-nav"><button type="button" onClick={goPrev} aria-label="Previous story">←</button><span>{index + 1} / {list.length}</span><button type="button" onClick={goNext} disabled={index >= list.length - 1} aria-label="Next story">→</button><button className="arc-close" onClick={dismiss} aria-label="Close story context">×</button></div></header><div className="arc-layout"><div className="arc-lead"><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><h2>{story.title}</h2><span className="excerpt-label">{isFallback ? "No publisher excerpt" : "Publisher excerpt"}</span><p className="arc-summary">{story.summary}</p></div><section className="arc-insight">{showContext && <div className="from-article"><span>FROM THE ARTICLE</span><p>{showContext}</p><small>Publisher excerpt extracted from the article page ({contextMethod}) · <a href={story.sourceUrl} target="_blank" rel="noreferrer">open original ↗</a></small></div>}<div><span>COVERAGE</span>{related.length ? <ul className="related-list">{related.map((item, itemIndex) => <li key={`${item.sourceUrl}-${itemIndex}`}><Link onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0], properties: { placement: "coverage" } })} href={`/reader?url=${encodeURIComponent(item.sourceUrl)}&title=${encodeURIComponent(item.title)}&source=${encodeURIComponent(item.source)}`}>{item.title}</Link><small>{item.source}{item.age ? ` · ${item.age}` : ""}</small></li>)}</ul> : <p>{story.source} is the attributed publisher for the information currently available.</p>}</div></section></div><footer><a href={story.sourceUrl} target="_blank" rel="noreferrer" onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] })}>Open original on {publisher} ↗</a><button onClick={() => void onShare(story)}>Share image</button></footer><p className="arc-swipe-hint">Swipe left or right for the next story · swipe right on the first story to go back</p></aside></div>;
 }
 
 export function PersonalDetails({ profile, onClose, onSave, onGoogleLogin, onSignOut, onDelete }: { profile: PersonalProfile; onClose: () => void; onSave: (profile: PersonalProfile) => void; onGoogleLogin: () => void; onSignOut: () => void; onDelete: () => void }) {
