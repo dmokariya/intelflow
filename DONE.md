@@ -290,6 +290,32 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
   extracted publisher text.
 - Added `tests/redesign.test.mjs`.
 
+### 2026-12-30 — competitor audit follow-through and Play Store kit
+
+- Added grounded **Ask IntelFlow** (`lib/ask-intelflow.ts`, integrated in Quick
+  read): suggested questions, extractive answers quoted from publisher excerpt
+  or extracted article text, citations, and an honest “not in the excerpt”
+  fallback. No model calls.
+- Added **Listen** read-aloud using device SpeechSynthesis with a persistent
+  mini-player (Daily 7, Top 20, Quick read); labelled device voice.
+- Added **Headlines** tab (personalized Top 20 with lead cards + ranked list)
+  and **Personalize** tab (profile, appearance, card density, share-card
+  themes, topic weight sliders, sources shortcut, notification/quiet-hours
+  preferences saved locally with honest push-disabled note).
+- Added Library search/filter, share preview sheet (`ShareSheet`) with theme
+  picker/download, visible Ask + thumbs up/down actions, Explore prompt chips.
+- Fixed modal back/history stacking, Quick read automatic scroll to Ask, mobile
+  bottom nav (5 tabs), compact density styles and 16px-ish mobile reading sizes.
+- Added Play Store readiness kit: `store/images/icon-512.png`,
+  `store/images/feature-graphic.png` (1024×500),
+  `store/screenshots/01-feed.png … 06-feed-dark.png` (1082×2402),
+  `scripts/make-assetlinks.mjs`, `scripts/play-readiness-check.mjs`,
+  `docs/play-store-submission.md` (listing copy, Data Safety answers, TWA build
+  steps, assetlinks, testing tracks). `npm run play:check` reports 15 pass,
+  1 warning (assetlinks pending keystore/Play App Signing fingerprint).
+- Added `tests/ask-intelflow.test.mjs` and `tests/product-features.test.mjs`.
+  Full suite: 32/32 pass; lint & type-check clean; audit 0 vulnerabilities.
+
 ### Verification
 
 ```bash

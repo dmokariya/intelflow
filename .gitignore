@@ -43,3 +43,11 @@ next-env.d.ts
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Android signing and build artifacts
+*.keystore
+*.jks
+*.aab
+*.apk
+android/app/build/
+android/.gradle/

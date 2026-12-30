@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "audit": "npm audit --omit=dev",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "play:check": "node scripts/play-readiness-check.mjs",
+    "assetlinks": "node scripts/make-assetlinks.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

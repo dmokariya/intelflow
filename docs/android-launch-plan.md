@@ -10,6 +10,10 @@ existing PWA. No native rewrite. Keep one codebase and web updates.
 Scope for one week: **Play Store internal/closed testing track**, not public
 production. Public production follows only when the open gates below are green.
 
+## Status 2026-12-30
+
+Web/PWA and store listing assets are ready. `store/` has icon, feature graphic and six phone screenshots; `scripts/play-readiness-check.mjs` reports 15 pass / 1 warning (assetlinks). Remaining owner actions: generate release keystore, build AAB with Bubblewrap, add Play App Signing SHA-256 via `scripts/make-assetlinks.mjs`, deploy web, upload to Internal/Closed testing. See `docs/play-store-submission.md`.
+
 ## Reading experience note (2026-12-24)
 
 Publisher pages block iframe embedding (`X-Frame-Options: SAMEORIGIN` /

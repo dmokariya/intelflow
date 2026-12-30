@@ -96,7 +96,7 @@ export type StoryPreference = "more" | "less" | "hidden";
 export type FeedPreferences = { stories: Record<string, StoryPreference>; sources: Record<string, "hidden">; tags: Record<string, number> };
 export const emptyFeedPreferences: FeedPreferences = { stories: {}, sources: {}, tags: {} };
 
-export type AppPage = "feed" | "explore" | "saved";
+export type AppPage = "feed" | "headlines" | "explore" | "saved" | "personalize";
 
 export type ShareTheme = "midnight" | "paper" | "saffron" | "emerald";
 

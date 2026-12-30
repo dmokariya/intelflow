@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bookmark, Check, Compass, LogIn, Moon, Newspaper, Sparkles, Sun } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Compass, ListOrdered, LogIn, Moon, Newspaper, SlidersHorizontal, Sparkles, Sun } from "lucide-react";
 import { Brand, ConsumerHub, PersonalDetails } from "./consumer-components";
 import { createShareImage } from "../lib/share-card";
 import {
@@ -28,7 +28,7 @@ import {
 
 const googleClientId = "530840408871-o2dq3b2bfo4346n5at0i44f7oa526h44.apps.googleusercontent.com";
 const consumerResetVersion = 4;
-const appPages: AppPage[] = ["feed", "explore", "saved"];
+const appPages: AppPage[] = ["feed", "headlines", "explore", "saved", "personalize"];
 
 export default function Home() {
   const [ready, setReady] = useState(false);
@@ -48,6 +48,7 @@ export default function Home() {
   const [personalProfile, setPersonalProfile] = useState<PersonalProfile>(defaultPersonalProfile);
   const [personalOpen, setPersonalOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [viewedStories, setViewedStories] = useState<string[]>([]);
   const [feedMood, setFeedMood] = useState<FeedMood>("for-you");
   const [feedPreferences, setFeedPreferences] = useState<FeedPreferences>(emptyFeedPreferences);
@@ -78,6 +79,7 @@ export default function Home() {
     setViewedStories(storage.get("intelflow:viewed-stories", []));
     setFeedPreferences(storage.get("intelflow:feed-preferences", emptyFeedPreferences));
     setDarkMode(storage.get("intelflow:dark-mode", false));
+    setDensity(storage.get<"comfortable" | "compact">("intelflow:density", "comfortable") === "compact" ? "compact" : "comfortable");
     const applyUrlState = () => {
       const parameters = new URLSearchParams(window.location.search);
       const requestedPage = parameters.get("view") as AppPage | null;
@@ -97,6 +99,11 @@ export default function Home() {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
     storage.set("intelflow:dark-mode", darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+    storage.set("intelflow:density", density);
+  }, [density]);
 
   useEffect(() => {
     const script = document.createElement("script"); script.src = "https://accounts.google.com/gsi/client"; script.async = true;
@@ -219,6 +226,16 @@ export default function Home() {
       return next;
     });
     productEvent("story_feedback", { storyId: story.id, topic: story.tags[0], properties: { preference, source: story.source } });
+  }
+
+  function updateTopicWeight(tag: string, value: number) {
+    setFeedPreferences((current) => {
+      const next: FeedPreferences = { stories: { ...current.stories }, sources: { ...current.sources }, tags: { ...current.tags } };
+      if (value === 0) delete next.tags[tag]; else next.tags[tag] = Math.max(-6, Math.min(6, value));
+      storage.set("intelflow:feed-preferences", next);
+      return next;
+    });
+    productEvent("interests_updated", { properties: { topic: tag, weight: value } });
   }
 
   function toggleInterest(tag: string) {
@@ -491,8 +508,10 @@ export default function Home() {
 
       <nav className="primary-nav" aria-label="Primary navigation">
         <button className={page === "feed" ? "active" : ""} onClick={() => navigate("feed")}><Newspaper size={18} /><b>Feed</b></button>
+        <button className={page === "headlines" ? "active" : ""} onClick={() => navigate("headlines")}><ListOrdered size={18} /><b>Headlines</b></button>
         <button className={page === "explore" ? "active" : ""} onClick={() => navigate("explore")}><Compass size={18} /><b>Explore</b></button>
         <button className={page === "saved" ? "active" : ""} onClick={() => navigate("saved")}><Bookmark size={18} /><b>Library</b></button>
+        <button className={page === "personalize" ? "active" : ""} onClick={() => navigate("personalize")}><SlidersHorizontal size={18} /><b>Personalize</b></button>
       </nav>
 
       <div className="app-main">
@@ -531,6 +550,14 @@ export default function Home() {
         sourceHealth={sourceHealth}
         feedPreferences={feedPreferences}
         onToggleSource={toggleSource}
+        profile={personalProfile}
+        appearance={darkMode ? "dark" : "light"}
+        density={density}
+        onOpenProfile={() => setPersonalOpen(true)}
+        onSaveProfile={savePersonalProfile}
+        onChangeAppearance={(value) => setDarkMode(value === "dark")}
+        onChangeDensity={setDensity}
+        onUpdateTopicWeight={updateTopicWeight}
       />
 
       </div>

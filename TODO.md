@@ -89,6 +89,16 @@ Last updated: 2026-12-24
 - [x] T71 Offline service worker with last-briefing cache and offline notice.
 - [~] T72 Run weekly rubric review; production gate = all six fronts ≥9/10 (first audit pass green; weekly cadence and Android front still pending).
 
+## Post-audit features (2026-12-30 competitor video audit; see `docs/curiouscats-video-audit.md`)
+
+- [x] T74 Ask IntelFlow — grounded extractive Q&A with suggested questions, source citations and honest “not in excerpt” fallback (`lib/ask-intelflow.ts`).
+- [x] T75 Listen — on-device read-aloud mini-player for Daily 7, Top 20 and Quick read (SpeechSynthesis, no paid AI).
+- [x] T76 Headlines tab — Top 20 with lead cards, ranked list, save/open, Listen.
+- [x] T77 Personalize tab — profile summary, appearance, card density, share-card themes, topic weight sliders, sources shortcut, notification window/quiet-hours preferences.
+- [x] T78 Library search/filter, share-card preview sheet with theme picker, quick Ask/👍/👎 actions, Explore search prompts.
+- [x] T79 Play readiness kit — `store/images`, `store/screenshots`, `scripts/make-assetlinks.mjs`, `scripts/play-readiness-check.mjs`, `docs/play-store-submission.md`.
+- [x] T80 Cross-check competitor video audit against second audit and record adopted/adapted/avoided items.
+
 ## Android / Play Store launch (packaging can start week of 28 Dec; production gated on T60–T72; see `docs/android-launch-plan.md`)
 
 - [x] T50 Complete PWA manifest/icons and viewport (`site.webmanifest`, PNG maskable icons, `viewportFit: "cover"`).
@@ -96,8 +106,8 @@ Last updated: 2026-12-24
 - [x] T52 Add a service worker with offline shell, cached last feed and network-only auth/saves/shares.
 - [x] T53 Make Android back close StoryArc/PersonalDetails/InterestEditor via history state.
 - [x] T54 Mobile typography, 44–48px tap targets, safe-area and modal accessibility pass.
-- [~] T55 Add public account-deletion page, privacy Android section and Data Safety inventory (public `/delete-account` page + privacy link done; Play Data Safety form pending with Android packaging).
-- [ ] T56 Create Play listing assets (512 icon, feature graphic, phone screenshots).
+- [x] T55 Add public account-deletion page, privacy Android section and Data Safety inventory (`docs/play-store-submission.md`; Play Console form submission remains part of T58).
+- [x] T56 Create Play listing assets (512 icon, 1024×500 feature graphic, 6 phone screenshots in `store/`).
 - [ ] T57 Device test matrix (Android 10/13/15): sign-in, upload, share, offline, back,/share deep link.
 - [ ] T58 Upload to internal/closed testing; hold production until push notifications ship (T59).
 - [ ] T59 Add daily-briefing push notifications (Web Push/FCM + VAPID, D1 subscriptions, Worker scheduled handler).

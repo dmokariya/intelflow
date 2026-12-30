@@ -70,3 +70,11 @@ Method: frames extracted every 0.75s (66 frames) and reviewed as contact sheets 
 1. **Now (1–2 days):** Listen/TTS on Daily 7 + Quick read mini-player; Library search/filter + skeleton; visible quick reactions + Ask action; Headlines tab (Daily 7 + Top 20); share preview sheet with theme picker; Personalize panel with topic weights and theme/density.
 2. **Next (3–5 days):** Ask IntelFlow extractive Q&A with suggested questions + inline citations; Explore prompt chips; notification windows/quiet hours scaffold for T59.
 3. **Later:** Optional grounded AI agent with strict citations + AI label + rate limits behind Pro; audio queue/playlists; video/source expansion only if rights and bandwidth allow.
+
+## Cross-check with second audit (2026-12-30)
+
+Agreements: chrome overload/bottom bars, tiny low-contrast text, AI hallucination risk, settings overload, stuck/empty Library state, heavy media, X/video sourcing risk, value of Ask, Top 20, Listen/audio, Hypertune weights and personalized digest.
+
+Added by the second audit that we adopted into our plan: duplicate-story clustering failure inside the local carousel (a reminder to audit our own cluster output), unpredictable `X/∞ PRO` counter (we avoid metered badges entirely), >10s dwell-time “go deeper” entity pills (future idea, not built yet), inline multi-source expansion (we already show clickable coverage + Ask quotes), typo/loading polish (skeleton + empty states shipped), source-tier badges (we already show Official/source tier), tonal mismatch of playful branding vs serious news (we keep neutral “Ask IntelFlow”), matrixed country-topic routing (deliberately simplified to India-first/Global), exportable Hypertune profiles and cross-story StoryArc timeline as P2.
+
+Disagreement: the second audit treats agentic “searching the web” steps as trust-building; we keep Ask extractive-only because generated answers still risk unsupported claims. We also cannot verify company/account-history claims from a silent screen recording and treat them as unverified.
