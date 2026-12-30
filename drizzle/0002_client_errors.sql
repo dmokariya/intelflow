@@ -1,4 +1,4 @@
-CREATE TABLE `client_errors` (
+CREATE TABLE IF NOT EXISTS `client_errors` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`user_id` text,
 	`anonymous_id` text,
@@ -16,6 +16,6 @@ CREATE TABLE `client_errors` (
 	`occurred_at` integer NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX `client_errors_time_idx` ON `client_errors` (`occurred_at`);--> statement-breakpoint
-CREATE INDEX `client_errors_fingerprint_idx` ON `client_errors` (`fingerprint`,`occurred_at`);--> statement-breakpoint
-CREATE INDEX `client_errors_source_idx` ON `client_errors` (`source`,`occurred_at`);
+CREATE INDEX IF NOT EXISTS `client_errors_time_idx` ON `client_errors` (`occurred_at`);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `client_errors_fingerprint_idx` ON `client_errors` (`fingerprint`,`occurred_at`);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `client_errors_source_idx` ON `client_errors` (`source`,`occurred_at`);

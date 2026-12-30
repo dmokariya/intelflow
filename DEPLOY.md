@@ -82,12 +82,19 @@ then `/api/notifications/config` reports `configured: false`.
 
 ## GitHub auto-deploy
 
-`git push origin main` runs CI only (`.github/workflows/ci.yml` checks
-typecheck/lint/build/tests/audit). **It does not deploy to Cloudflare.** To make
-push auto-deploy, add a workflow that runs `npm run build` and
-`npx wrangler deploy --config dist/server/wrangler.json --keep-vars` with
-repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and
-apply D1 migrations as a separate gated step. Do not commit tokens.
+`git push origin main` runs CI (`.github/workflows/ci.yml`) and, once the
+Cloudflare repository secrets are configured, `Deploy web`
+(`.github/workflows/deploy.yml`). The deploy workflow runs verification, applies
+idempotent D1 migrations 0001–0003, builds and deploys with
+`--keep-vars`. It needs GitHub Actions secrets:
+
+- `CLOUDFLARE_ACCOUNT_ID` (set: `fdb76aeb7daf1acdf2f8dd1bec6f1bd0`)
+- `CLOUDFLARE_API_TOKEN` — create a scoped Cloudflare API token with Workers
+  Scripts edit, D1 edit, KV edit, Workers Routes edit and Account read; add it
+  in GitHub repo Settings → Secrets and variables → Actions.
+
+Until `CLOUDFLARE_API_TOKEN` exists, the deploy job skips with a warning after
+passing CI. Do not commit tokens.
 
 ## Verify
 
