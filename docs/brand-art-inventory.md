@@ -54,11 +54,13 @@ Source of truth: `lib/art-data.ts` → `CATEGORY_ART`; rendered in app by `app/b
 
 Style rules: 24×24 viewBox, 1.7px stroke, round caps/joins, no fills, inherits `currentColor`; use at 12–14px in chips/cards and 20–24px in larger tiles.
 
-## 4. Spot illustrations
+## 4. Spot illustrations (12)
 
-Source: `lib/art-data.ts` → `SPOT_ART`; component `<SpotArt name="briefing|library|offline|ask|listen" />`; exports in `public/art/spots/<slug>.svg` (120×88).
+Source: `lib/art-data.ts` → `SPOT_ART`; component `<SpotArt name="briefing|library|offline|ask|listen|sources|markets|policy|tech|culture|share|search" />`; exports in `public/art/spots/<slug>.svg` (120×88).
 
-Used in onboarding (`briefing`), empty library (`library`), offline/error state (`offline`), empty explore/headlines (`briefing`); `ask` and `listen` are available for future empty/onboarding surfaces. Colour: currentColor (emerald in app).
+Used: onboarding step 1 (`briefing`), step 2 (`sources`), empty library (`library`), offline/error (`offline`), topic hubs (`markets` / `policy` / `tech` / `culture`), section headings (`search`, `briefing`, `share`). `ask` and `listen` are available for future surfaces. Colour: currentColor (emerald in app).
+
+Audio bar includes a CSS equalizer (`audio-wave`) that animates while device read-aloud is playing and respects reduced-motion.
 
 Export command:
 
@@ -77,6 +79,7 @@ Layout contract: top **80%** (0–1080px) carries brand mark, topic pill, headli
 - `store/images/icon-512.png`
 - `store/images/feature-graphic.png` (1024×500)
 - `store/screenshots/01-feed.png`, `02-quick-read-ask.png`, `03-headlines.png`, `04-share-card.png`, `05-personalize.png`, `06-feed-dark.png` (1082×2402, 412×915 @ 2.625×)
+- `store/promo/01-briefing.png`, `02-ask.png`, `03-top20.png`, `04-share.png`, `05-personalize.png`, `06-dark.png` (1080×1920 device-frame marketing graphics)
 
 Re-run `npm run play:check` after changing any asset.
 

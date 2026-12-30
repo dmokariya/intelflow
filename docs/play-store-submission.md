@@ -149,6 +149,7 @@ The Worker serves it with `application/json`. Verification fails if the fingerpr
    - App icon 512×512: `store/images/icon-512.png`
    - Feature graphic 1024×500: `store/images/feature-graphic.png`
    - Phone screenshots (1082×2402): `store/screenshots/01-feed.png` … `06-feed-dark.png`
+   - Marketing/device-frame graphics (1080×1920): `store/promo/01-briefing.png` … `06-dark.png`
    - Short + full description from section 1; contact email and website
 5. **Release tracks**:
    - Upload AAB to **Internal testing** first; install via Play internal link on Android 10/13/15 (or emulators).

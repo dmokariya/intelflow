@@ -446,7 +446,7 @@ export default function Home() {
                 <span className="eyebrow-pill"><Sparkles size={14} /> PERSONALISE</span>
                 <h1>What are you <em>curious about?</em></h1>
                 <p>Pick what you care about. No account needed; you can change this anytime.</p>
-                <div className="onboarding-spot"><SpotArt name="briefing" /></div>
+                <div className="onboarding-spot"><SpotArt name="sources" /></div>
                 <div className="onboarding-points">
                   <span><i><Check size={12} /></i> {selected.length} topics selected</span>
                   <span><i><Check size={12} /></i> Your feed adapts to what you open</span>

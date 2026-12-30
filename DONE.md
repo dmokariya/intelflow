@@ -337,6 +337,19 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
   spots, share-card contract, Play assets, export commands) and refreshed
   store icon/feature graphic/screenshots.
 
+### 2026-12-30 — artwork follow-up and promotional Play graphics
+
+- Expanded spot art to 12 illustrations (`briefing`, `library`, `offline`, `ask`,
+  `listen`, `sources`, `markets`, `policy`, `tech`, `culture`, `share`,
+  `search`); used in topic hubs, section headings, onboarding step 2 and empty
+  states.
+- Added animated CSS equalizer beside the Listen mini-player (paused offline /
+  respects reduced-motion) and refreshed standalone SVG exports in
+  `public/art/` (`node scripts/export-art.mjs`).
+- Created six 1080×1920 device-frame promo graphics in `store/promo/` using
+  the new logo, palette and screenshots; `npm run play:check` now verifies them.
+- Refreshed `store/screenshots/` and `store/images/` after the art changes.
+
 ### Verification
 
 ```bash

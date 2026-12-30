@@ -109,6 +109,15 @@ function FeedSkeleton() {
   </div>;
 }
 
+function topicSpot(topic: string) {
+  const value = topic.toLowerCase();
+  if (/market|econom|business|finance|startup/.test(value)) return "markets";
+  if (/regulat|policy|india|world|us/.test(value)) return "policy";
+  if (/tech|ai|science|health/.test(value)) return "tech";
+  if (/entertainment|culture|sport|cricket/.test(value)) return "culture";
+  return "world";
+}
+
 export function ConsumerHub({ page, stories, savedStories, bookmarks, interests: selectedInterests, activeTopic, refreshing, lastUpdated, feedState, feedError, activeSources, contributingSources, feedMood, profile, appearance, density, onOpenProfile, onSaveProfile, onChangeAppearance, onChangeDensity, onUpdateTopicWeight, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests, sourceHealth, feedPreferences, onToggleSource }: {
   page: AppPage;
   stories: Story[];
@@ -245,6 +254,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     {audioState && <div className="audio-bar" role="region" aria-label="Read aloud player">
       <button className="audio-toggle" onClick={toggleAudio} aria-label={audioState.playing ? "Pause reading" : "Resume reading"}>{audioState.playing ? <Pause size={17} /> : <Play size={17} />}</button>
       <div className="audio-meta"><span>READ ALOUD · DEVICE VOICE</span><strong>{audioState.title}</strong></div>
+      <span className={`audio-wave ${audioState.playing ? "playing" : ""}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
       <small>{audioState.index + 1}/{audioState.total}</small>
       <button onClick={prevAudio} aria-label="Previous story"><SkipBack size={15} /></button>
       <button onClick={nextAudio} aria-label="Next story"><SkipForward size={15} /></button>
@@ -254,7 +264,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
   </>;
 
   if (page === "personalize") return <section className="consumer-surface personalize-surface if-enter">
-    <header className="consumer-heading"><div><span className="eyebrow-pill"><SlidersHorizontal size={13} /> PERSONALIZE</span><h1>Make it yours.</h1><p>Your profile, display, feed weights, sources and notification window in one place.</p></div></header>
+    <header className="consumer-heading"><div><span className="eyebrow-pill"><SlidersHorizontal size={13} /> PERSONALIZE</span><h1>Make it yours.</h1><p>Your profile, display, feed weights, sources and notification window in one place.</p></div><SpotArt name="share" className="heading-spot" /></header>
     <div className="personalize-grid">
       <section className="personalize-card profile-card">
         <div className="profile-card-head">
@@ -307,7 +317,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     const topStories = stories.slice(0, 20);
     const loadingHeadlines = feedState === "loading" && !topStories.length;
     return <section className="consumer-surface headlines-surface if-enter">
-      <header className="consumer-heading"><div><span className="eyebrow-pill"><ListOrdered size={13} /> HEADLINES</span><h1>{profile.name?.trim() ? `${profile.name.trim().split(/\s+/)[0]}’s Top 20` : "Today’s Top 20"}.</h1><p>What happened today, ranked by importance and coverage — every item keeps its publisher and link.</p></div>{topStories.length > 0 && <button className="listen-button" onClick={() => startListening(topStories)}><Headphones size={15} /> Listen</button>}</header>
+      <header className="consumer-heading"><div><span className="eyebrow-pill"><ListOrdered size={13} /> HEADLINES</span><h1>{profile.name?.trim() ? `${profile.name.trim().split(/\s+/)[0]}’s Top 20` : "Today’s Top 20"}.</h1><p>What happened today, ranked by importance and coverage — every item keeps its publisher and link.</p></div><div className="heading-side"><SpotArt name="briefing" className="heading-spot" />{topStories.length > 0 && <button className="listen-button" onClick={() => startListening(topStories)}><Headphones size={15} /> Listen</button>}</div></header>
       {loadingHeadlines ? <FeedSkeleton /> : !topStories.length ? <div className="consumer-empty"><div className="empty-spot"><SpotArt name="briefing" /></div><h2>{feedState === "error" ? "The live feed is unavailable." : "No headlines yet."}</h2><p>{feedError || "Refresh the briefing to pull today’s top stories."}</p><button onClick={onRefresh}>Retry</button></div> : <>
         <div className="consumer-feed headlines-lead">{topStories.slice(0, 3).map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => saveWithToast(story)} onOpen={() => openStoryArc(story)} onAsk={() => openStoryArc(story, true)} onShare={() => openShareSheet(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>
         <ol className="headline-list">{topStories.slice(3).map((story, index) => <li key={story.id} style={{ "--cat": categoryColor(story) } as CSSProperties}>
@@ -323,7 +333,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
   }
 
   if (page === "explore") return <section className="consumer-surface explore-surface if-enter">
-    <header className="consumer-heading"><div><span className="eyebrow-pill"><Sparkles size={13} /> EXPLORE</span><h1>Follow your curiosity.</h1><p>Choose a lane, search today and the archive, or tune which publishers reach your feed.</p></div></header>
+    <header className="consumer-heading"><div><span className="eyebrow-pill"><Sparkles size={13} /> EXPLORE</span><h1>Follow your curiosity.</h1><p>Choose a lane, search today and the archive, or tune which publishers reach your feed.</p></div><SpotArt name="search" className="heading-spot" /></header>
     <div className="explore-search">
       <label className="search-box" htmlFor="intelflow-search"><Search size={18} aria-hidden="true" /><input id="intelflow-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search today and archived briefings" autoComplete="off" /></label>
       {searchState === "loading" && <p className="search-note">Searching the archive…</p>}
@@ -337,7 +347,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     <div className="search-prompts"><span>TRY A TOPIC</span>{["RBI", "GST", "SEBI", "AI", "Gujarat"].map((prompt) => <button key={prompt} type="button" onClick={() => setSearchQuery(prompt)}>{prompt}</button>)}</div>
     <div className="topic-pills" aria-label="Topics you follow">{selectedInterests.map((topic) => <button key={topic} className={activeTopic === topic ? "active" : ""} onClick={() => onChooseTopic(topic)}>{topic}</button>)}</div>
     {!topicGroups.length && <div className="consumer-empty"><div className="empty-spot"><SpotArt name="briefing" /></div><h2>{feedState === "loading" ? "Checking live sources…" : "No topic stories yet."}</h2><p>Try another interest or open your main feed.</p><button onClick={() => onNavigate("feed")}>Open today’s briefing</button></div>}
-    <div className="topic-hubs">{topicGroups.map(({ topic, stories: groupStories }) => <section key={topic} className="topic-hub"><div><span>{topic}</span><button onClick={() => onChooseTopic(topic)}>Open <ArrowUpRight size={14} /></button></div>{groupStories.map((story) => <MiniStory key={story.id} story={story} saved={bookmarks.includes(story.id)} onSave={() => saveWithToast(story)} onOpen={() => openStoryArc(story)} />)}</section>)}</div>
+    <div className="topic-hubs">{topicGroups.map(({ topic, stories: groupStories }) => <section key={topic} className="topic-hub"><div><span className="topic-hub-title"><SpotArt name={topicSpot(topic)} className="topic-hub-art" /><em>{topic}</em></span><button onClick={() => onChooseTopic(topic)}>Open <ArrowUpRight size={14} /></button></div>{groupStories.map((story) => <MiniStory key={story.id} story={story} saved={bookmarks.includes(story.id)} onSave={() => saveWithToast(story)} onOpen={() => openStoryArc(story)} />)}</section>)}</div>
     <section className="source-manager" aria-label="Sources">
       <div className="source-manager-head"><div><span className="eyebrow-plain">SOURCES</span><h2>Choose your publishers.</h2><p>Muted sources stay out of your feed; you can bring them back anytime.</p></div><small>{sourceNames.length} sources</small></div>
       <div className="source-chips">{sourceNames.map((name) => { const muted = feedPreferences.sources[name] === "hidden"; const health = sourceHealth.find((item) => item.name === name); return <button key={name} type="button" className={muted ? "muted" : ""} onClick={() => onToggleSource(name)} aria-pressed={!muted}><i className={`source-dot ${muted ? "off" : health && health.status !== "live" ? "limited" : "on"}`} /><strong>{name}</strong><span>{muted ? "Muted · tap to follow" : health && health.status !== "live" ? `Limited (${health.status})` : "Following"}</span></button>; })}</div>

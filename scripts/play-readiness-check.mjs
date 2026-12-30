@@ -81,6 +81,17 @@ for (const file of screenshotFiles) {
 if (screenshotOk >= 2) pass("Phone screenshots", `${screenshotOk} valid 1080x1920+ PNGs`);
 else fail("Phone screenshots", "need at least 2 phone screenshots >= 1080x1920");
 
+const promoFiles = ["01-briefing.png", "02-ask.png", "03-top20.png", "04-share.png", "05-personalize.png", "06-dark.png"];
+let promoOk = 0;
+for (const file of promoFiles) {
+  if (await exists(`store/promo/${file}`)) {
+    const size = pngSize(await readFile(`store/promo/${file}`));
+    if (size && size.width === 1080 && size.height === 1920) promoOk += 1;
+  }
+}
+if (promoOk >= 2) pass("Promo device-frame graphics", `${promoOk} valid 1080x1920 PNGs`);
+else warn("Promo device-frame graphics", "store/promo marketing graphics missing");
+
 // 6. Submission docs
 if (await exists("docs/play-store-submission.md")) pass("Play submission checklist"); else warn("Play submission checklist", "docs/play-store-submission.md missing");
 

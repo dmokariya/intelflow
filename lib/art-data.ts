@@ -167,4 +167,77 @@ export const SPOT_ART: Record<string, ArtDefinition> = {
       { tag: "path", attrs: { d: "M48 32v14M56 28v22M64 32v14" } },
     ],
   },
+  sources: {
+    title: "Verified sources",
+    viewBox: "0 0 120 88",
+    elements: [
+      { tag: "circle", attrs: { cx: 60, cy: 58, r: 7 } },
+      { tag: "path", attrs: { d: "M60 51V30" } },
+      { tag: "path", attrs: { d: "M42 44a28 28 0 0 1 36 0" } },
+      { tag: "path", attrs: { d: "M32 34a42 42 0 0 1 56 0" } },
+      { tag: "path", attrs: { d: "M22 24a56 56 0 0 1 76 0" } },
+      { tag: "path", attrs: { d: "M38 74h44" } },
+    ],
+  },
+  markets: {
+    title: "Markets",
+    viewBox: "0 0 120 88",
+    elements: [
+      { tag: "rect", attrs: { x: 18, y: 14, width: 84, height: 60, rx: 10 } },
+      { tag: "path", attrs: { d: "M30 60l14-16 10 10 18-22" } },
+      { tag: "path", attrs: { d: "M64 32h10v10" } },
+      { tag: "path", attrs: { d: "M30 66h60M30 24h24" } },
+    ],
+  },
+  policy: {
+    title: "Policy",
+    viewBox: "0 0 120 88",
+    elements: [
+      { tag: "path", attrs: { d: "M24 34L60 16l36 18" } },
+      { tag: "path", attrs: { d: "M30 34h60M30 72h60M24 78h72" } },
+      { tag: "path", attrs: { d: "M38 38v30M50 38v30M62 38v30M74 38v30M86 38v30" } },
+      { tag: "circle", attrs: { cx: 60, cy: 24, r: 3 } },
+    ],
+  },
+  tech: {
+    title: "Technology",
+    viewBox: "0 0 120 88",
+    elements: [
+      { tag: "rect", attrs: { x: 44, y: 28, width: 32, height: 32, rx: 8 } },
+      { tag: "rect", attrs: { x: 53, y: 37, width: 14, height: 14, rx: 4 } },
+      { tag: "path", attrs: { d: "M52 16v12M68 16v12M52 60v12M68 60v12M32 36h12M32 52h12M76 36h12M76 52h12" } },
+      { tag: "ellipse", attrs: { cx: 60, cy: 44, rx: 46, ry: 16, transform: "rotate(-22 60 44)" } },
+    ],
+  },
+  culture: {
+    title: "Culture",
+    viewBox: "0 0 120 88",
+    elements: [
+      { tag: "rect", attrs: { x: 22, y: 28, width: 76, height: 44, rx: 9 } },
+      { tag: "path", attrs: { d: "M22 28l66-14 5 14H22z" } },
+      { tag: "path", attrs: { d: "M44 28l9-16M62 28l9-16" } },
+      { tag: "path", attrs: { d: "M54 42l18 8-18 8V42z" } },
+    ],
+  },
+  share: {
+    title: "Share card",
+    viewBox: "0 0 120 88",
+    elements: [
+      { tag: "rect", attrs: { x: 28, y: 14, width: 52, height: 60, rx: 10 } },
+      { tag: "rect", attrs: { x: 36, y: 22, width: 36, height: 22, rx: 5 } },
+      { tag: "circle", attrs: { cx: 44, cy: 58, r: 6 } },
+      { tag: "path", attrs: { d: "M56 54h16M56 62h12" } },
+      { tag: "path", attrs: { d: "M90 36l12-10M94 45a10 10 0 1 1-4-9" } },
+    ],
+  },
+  search: {
+    title: "Search the archive",
+    viewBox: "0 0 120 88",
+    elements: [
+      { tag: "circle", attrs: { cx: 52, cy: 42, r: 22 } },
+      { tag: "path", attrs: { d: "M68 58l16 16" } },
+      { tag: "path", attrs: { d: "M42 38h20M42 46h13" } },
+      { tag: "path", attrs: { d: "M88 24h12M88 34h8" } },
+    ],
+  },
 };
