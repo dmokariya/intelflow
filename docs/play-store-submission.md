@@ -147,12 +147,16 @@ The Worker serves it with `application/json`. Verification fails if the fingerpr
    - **Security**: data encrypted in transit (HTTPS/TLS); users can request deletion in-app and at `/delete-account`; crash reports never include query strings, cookies, story text or emails (emails in error text are redacted)
    - **No ads / no advertising ID**; no sale of personal data
    - Google Analytics 4 / Tag Manager act as service providers; scripts load only after the user taps “Allow analytics”
-4. **Store listing assets** (already in `store/`):
+4. **Store listing and developer page assets** (already in `store/`):
    - App icon 512×512: `store/images/icon-512.png`
    - Feature graphic 1024×500: `store/images/feature-graphic.png`
+   - Developer page icon 512×512 (opaque 24-bit RGB PNG): `store/images/developer-icon-512.png`
+   - Developer page header 4096×2304 (opaque JPEG): `store/images/developer-header-4096x2304.jpg`
+   - Developer page promotional text (≤140 chars, 133 used): `Attributed, India-first daily briefings from 40 public sources. Top 20, Quick read, Ask, Listen and share cards. Context, not advice.`
    - Phone screenshots (1082×2402): `store/screenshots/01-feed.png` … `06-feed-dark.png`
    - Marketing/device-frame graphics (1080×1920): `store/promo/01-briefing.png` … `06-dark.png`
    - Short + full description from section 1; contact email and website
+   - Regenerate the developer page images with `node scripts/make-developer-page-assets.mjs`; `npm run play:check` validates exact dimensions, opacity and size limits.
 5. **Release tracks**:
    - Upload AAB to **Internal testing** first; install via Play internal link on Android 10/13/15 (or emulators).
    - Smoke test: guest feed, Headlines, Quick read/Ask/Listen, Share preview, Save/Library search, Personalize weights/theme/density, Google sign-in, photo upload, account deletion, offline last briefing, external publisher link → Custom Tab → back.

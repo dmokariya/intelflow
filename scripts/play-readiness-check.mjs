@@ -23,6 +23,48 @@ async function imageAtLeast(path, minW, minH, label) {
   else pass(label, `${size.width}x${size.height}`);
 }
 
+function jpegInfo(buffer) {
+  if (buffer.length < 4 || buffer[0] !== 0xFF || buffer[1] !== 0xD8) return null;
+  let offset = 2;
+  while (offset + 9 < buffer.length) {
+    if (buffer[offset] !== 0xFF) { offset += 1; continue; }
+    const marker = buffer[offset + 1];
+    if (marker === 0xFF) { offset += 1; continue; }
+    if (marker === 0xD8 || marker === 0xD9 || (marker >= 0xD0 && marker <= 0xD7)) { offset += 2; continue; }
+    const length = buffer.readUInt16BE(offset + 2);
+    const isSof = marker >= 0xC0 && marker <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(marker);
+    if (isSof) return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7), components: buffer[offset + 9] };
+    if (length < 2) return null;
+    offset += 2 + length;
+  }
+  return null;
+}
+
+async function opaqueExactPng(path, width, height, maxBytes, label) {
+  if (!(await exists(path))) { fail(label, `${path} is missing`); return; }
+  const buffer = await readFile(path);
+  const info = buffer.length >= 26 && buffer.toString("ascii", 1, 4) === "PNG"
+    ? { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20), bitDepth: buffer[24], colorType: buffer[25] }
+    : null;
+  if (!info) { fail(label, `${path} is not a PNG`); return; }
+  const rgb = info.bitDepth === 8 && info.colorType === 2; // 24-bit RGB, no alpha channel
+  if (info.width !== width || info.height !== height) fail(label, `${path} is ${info.width}x${info.height}, needs exactly ${width}x${height}`);
+  else if (!rgb) fail(label, `${path} is not opaque 24-bit RGB (bit depth ${info.bitDepth}, colour type ${info.colorType})`);
+  else if (buffer.length > maxBytes) fail(label, `${path} is ${(buffer.length / 1024).toFixed(0)} KB, limit ${maxBytes / 1024} KB`);
+  else pass(label, `${info.width}x${info.height} 24-bit RGB PNG · ${(buffer.length / 1024).toFixed(1)} KB`);
+}
+
+async function opaqueExactJpeg(path, width, height, maxBytes, label) {
+  if (!(await exists(path))) { fail(label, `${path} is missing`); return; }
+  const buffer = await readFile(path);
+  const info = jpegInfo(buffer);
+  if (!info) { fail(label, `${path} is not a JPEG`); return; }
+  if (info.width !== width || info.height !== height) fail(label, `${path} is ${info.width}x${info.height}, needs exactly ${width}x${height}`);
+  else if (info.components !== 3) fail(label, `${path} has ${info.components} components, expected 3 (no alpha)`);
+  else if (buffer.length > maxBytes) fail(label, `${path} is ${(buffer.length / 1024).toFixed(0)} KB, limit ${maxBytes / 1024} KB`);
+  else pass(label, `${info.width}x${info.height} JPEG · ${(buffer.length / 1024).toFixed(1)} KB`);
+}
+
 // 1. Installable PWA metadata
 try {
   const manifest = JSON.parse(await readFile("public/site.webmanifest", "utf8"));
@@ -70,6 +112,8 @@ if (await exists("public/.well-known/assetlinks.json")) {
 // 5. Store listing assets
 await imageAtLeast("store/images/icon-512.png", 512, 512, "Play icon 512x512");
 await imageAtLeast("store/images/feature-graphic.png", 1024, 500, "Play feature graphic 1024x500");
+await opaqueExactPng("store/images/developer-icon-512.png", 512, 512, 1024 * 1024, "Play developer icon 512x512 opaque");
+await opaqueExactJpeg("store/images/developer-header-4096x2304.jpg", 4096, 2304, 2 * 1024 * 1024, "Play developer header 4096x2304 opaque");
 const screenshotFiles = ["01-feed.png", "02-quick-read-ask.png", "03-headlines.png", "04-share-card.png", "05-personalize.png", "06-feed-dark.png"];
 let screenshotOk = 0;
 for (const file of screenshotFiles) {

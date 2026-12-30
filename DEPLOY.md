@@ -1,6 +1,6 @@
 # Deployment
 
-Last verified: 2026-12-09 — deployed Worker version `03cf5cc3-0ce7-473a-a637-3594fb75f292`.
+Last verified: 2026-12-30 — deployed Worker version `5792f302-a226-4d83-b029-6f548491923b` (redesign + crash reporting + push trigger).
 
 **GitHub push still does not deploy by itself.** The live site was rebuilt and
 deployed manually with Wrangler after the token/account mismatch was fixed.
@@ -68,6 +68,26 @@ npx wrangler d1 execute intelflow-shares --remote \
 The 0001 migration uses `IF NOT EXISTS`, so it is safe to re-run. The generated
 `dist/server/wrangler.json` points at a `migrations/` directory that does not
 exist; use `--file` as above or pass `--migrations-dir drizzle`.
+
+Migrations 0002 and 0003 are applied on remote as of 2026-12-30:
+
+```bash
+npx wrangler d1 execute intelflow-shares --remote --yes --file drizzle/0002_client_errors.sql
+npx wrangler d1 execute intelflow-shares --remote --yes --file drizzle/0003_push_subscriptions.sql
+```
+
+After deploying the worker with cron trigger `*/15 * * * *`, configure VAPID
+secrets for push notifications (see `docs/play-store-submission.md` §5). Until
+then `/api/notifications/config` reports `configured: false`.
+
+## GitHub auto-deploy
+
+`git push origin main` runs CI only (`.github/workflows/ci.yml` checks
+typecheck/lint/build/tests/audit). **It does not deploy to Cloudflare.** To make
+push auto-deploy, add a workflow that runs `npm run build` and
+`npx wrangler deploy --config dist/server/wrangler.json --keep-vars` with
+repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and
+apply D1 migrations as a separate gated step. Do not commit tokens.
 
 ## Verify
 

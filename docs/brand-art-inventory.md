@@ -30,6 +30,8 @@ Category accent colors live in `lib/consumer-types.ts` (`CATEGORY_COLORS`): poli
 | `public/icons/maskable-{192,512}.png` | PNG full-bleed | Android adaptive / maskable |
 | `store/images/icon-512.png` | 512×512 PNG | Play Store icon |
 | `store/images/feature-graphic.png` | 1024×500 PNG | Play Store feature graphic |
+| `store/images/developer-icon-512.png` | 512×512 RGB PNG | Play developer page icon (opaque, circular-crop safe) |
+| `store/images/developer-header-4096x2304.jpg` | 4096×2304 JPEG | Play developer page header (opaque, center-safe lockup) |
 
 Rules: minimum mark size 24px; keep clear space ≥ 25% of mark width; use mono on photos or one-colour contexts; never stretch or recolour outside the palette. The mark is an “IF” signal monogram — emerald vertical bar + cream/lime/emerald strokes on an ink tile with a subtle inner border.
 
@@ -78,8 +80,16 @@ Layout contract: top **80%** (0–1080px) carries brand mark, topic pill, headli
 
 - `store/images/icon-512.png`
 - `store/images/feature-graphic.png` (1024×500)
+- `store/images/developer-icon-512.png` (512×512, opaque 24-bit RGB PNG, ≤ 1 MB)
+- `store/images/developer-header-4096x2304.jpg` (4096×2304, opaque JPEG, ≤ 2 MB; brand lockup kept in the centre for variable Play crops)
 - `store/screenshots/01-feed.png`, `02-quick-read-ask.png`, `03-headlines.png`, `04-share-card.png`, `05-personalize.png`, `06-feed-dark.png` (1082×2402, 412×915 @ 2.625×)
 - `store/promo/01-briefing.png`, `02-ask.png`, `03-top20.png`, `04-share.png`, `05-personalize.png`, `06-dark.png` (1080×1920 device-frame marketing graphics)
+
+Regenerate the two developer page images with:
+
+```bash
+node scripts/make-developer-page-assets.mjs
+```
 
 Re-run `npm run play:check` after changing any asset.
 

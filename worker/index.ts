@@ -67,7 +67,7 @@ const worker = {
     }
 
     if (url.pathname === "/sw.js") {
-      const response = await handler.fetch(request, env, ctx);
+      const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);
       headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       headers.set("Service-Worker-Allowed", "/");

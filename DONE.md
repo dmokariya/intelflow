@@ -415,3 +415,23 @@ node scripts/feed-audit.mjs --file tests/fixtures/feed/live-2026-12-24-after.jso
 
 Local dev smoke checks: `/api/feed` (40/40 sources, 80 stories), `/daily`,
 `/daily/2026-12-24`, `/delete-account`, `/sw.js`, `/api/search?q=modi` all 200.
+
+### 2026-12-30 — Play developer page assets (T87)
+
+- Added `scripts/make-developer-page-assets.mjs` to generate both developer page
+  images from the IntelFlow mark and palette.
+- `store/images/developer-icon-512.png` — 512×512, opaque 24-bit RGB PNG (no
+  alpha), circular-crop-safe mark, 59.1 KB (limit 1 MB).
+- `store/images/developer-header-4096x2304.jpg` — 4096×2304 opaque JPEG
+  (773.7 KB, limit 2 MB); centred lockup survives narrower Play crops, with
+  decorative briefing cards in the outer thirds and a suggested 133-character
+  developer promotional text in `docs/play-store-submission.md`.
+- `scripts/play-readiness-check.mjs` now validates exact dimensions, RGB/JPEG
+  opacity and byte limits; inventory and submission docs updated.
+
+Verification:
+
+```bash
+node scripts/make-developer-page-assets.mjs
+npm run play:check   # 18 passed, 1 warning (assetlinks pending), 0 failed
+```
