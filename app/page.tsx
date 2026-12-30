@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Compass, ListOrdered, LogIn, Moon, Newspaper, SlidersHorizontal, Sparkles, Sun } from "lucide-react";
 import { Brand, ConsumerHub, PersonalDetails } from "./consumer-components";
+import { SpotArt } from "./brand-art";
 import { createShareImage } from "../lib/share-card";
 import {
   defaultPersonalProfile,
@@ -404,6 +405,7 @@ export default function Home() {
                 <span className="eyebrow-pill"><Sparkles size={14} /> YOUR DAILY BRIEF</span>
                 <h1>What should your brief <em>sound like?</em></h1>
                 <p>Choose a starting point. You’ll see real live stories from that lane, then pick the topics you care about. No account needed.</p>
+                <div className="onboarding-spot"><SpotArt name="briefing" /></div>
                 <div className="onboarding-points">
                   <span><i><Check size={12} /></i> 40 verified public sources</span>
                   <span><i><Check size={12} /></i> Every story attributed and linked</span>
@@ -444,6 +446,7 @@ export default function Home() {
                 <span className="eyebrow-pill"><Sparkles size={14} /> PERSONALISE</span>
                 <h1>What are you <em>curious about?</em></h1>
                 <p>Pick what you care about. No account needed; you can change this anytime.</p>
+                <div className="onboarding-spot"><SpotArt name="briefing" /></div>
                 <div className="onboarding-points">
                   <span><i><Check size={12} /></i> {selected.length} topics selected</span>
                   <span><i><Check size={12} /></i> Your feed adapts to what you open</span>

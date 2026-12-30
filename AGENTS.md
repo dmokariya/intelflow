@@ -44,6 +44,7 @@ npx drizzle-kit generate  # generate a migration from db/schema.ts
 - `app/consumer-components.tsx` + `lib/share-card.ts` + `lib/consumer-types.ts` — consumer UI modules split out of `app/page.tsx`; share card is 80% story / 20% faded identity band.
 - `app/api/search/route.ts` + `app/daily/*` — archive search over KV briefings and dated archive pages.
 - `lib/ask-intelflow.ts` — grounded extractive Q&A helpers (no model calls; quoted answers only from publisher excerpt/extracted article text).
+- `lib/art-data.ts` + `app/brand-art.tsx` + `public/brand/ + public/art/` + `docs/brand-art-inventory.md` — logo system, 12 category glyphs, 5 spot illustrations and share-card motifs; run `node scripts/export-art.mjs` after editing glyphs.
 - `store/` + `scripts/make-assetlinks.mjs` + `scripts/play-readiness-check.mjs` + `docs/play-store-submission.md` — Play Store assets, TWA/assetlinks setup and submission checklist (`npm run play:check`).
 - `public/sw.js` + `public/site.webmanifest` + `public/icons/*` — offline shell/last-feed cache and installable PWA metadata.
 - `app/api/regulators/route.ts` — official RSS + listing-page inbox.

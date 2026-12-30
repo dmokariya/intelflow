@@ -70,6 +70,22 @@ export async function createShareImage(story: Story, profile: PersonalProfile) {
   const glow = context.createRadialGradient(930, 70, 0, 930, 70, 720);
   glow.addColorStop(0, `rgba(${accentRgb}, 0.16)`); glow.addColorStop(1, `rgba(${accentRgb}, 0)`);
   context.fillStyle = glow; context.fillRect(0, 0, width, height);
+  // Theme art: quiet signal rings and rule marks (kept light so the story stays dominant).
+  context.save();
+  context.strokeStyle = `rgba(${accentRgb}, 0.12)`;
+  context.lineWidth = 2;
+  for (let ring = 0; ring < 4; ring += 1) {
+    context.beginPath();
+    context.arc(width - 20, -10, 190 + ring * 74, 0, Math.PI * 2);
+    context.stroke();
+  }
+  context.fillStyle = `rgba(${accentRgb}, 0.16)`;
+  for (let i = 0; i < 5; i += 1) {
+    context.beginPath();
+    context.roundRect(margin + i * 14, 132, 7, 18, 3.5);
+    context.fill();
+  }
+  context.restore();
   const bandTop = 1080;
   const fadeIn = context.createLinearGradient(0, 1000, 0, bandTop);
   fadeIn.addColorStop(0, `rgba(${bandRgb}, 0)`); fadeIn.addColorStop(1, `rgba(${bandRgb}, 0.9)`);

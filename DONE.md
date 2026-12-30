@@ -316,6 +316,27 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
 - Added `tests/ask-intelflow.test.mjs` and `tests/product-features.test.mjs`.
   Full suite: 32/32 pass; lint & type-check clean; audit 0 vulnerabilities.
 
+### 2026-12-30 — brand, logo and artwork system
+
+- Refined primary mark (`public/brand/intelflow-mark.svg`): ink tile, subtle
+  inner border, emerald vertical bar + cream/lime/emerald signal strokes;
+  added currentColor mono mark and 512px maskable/adaptive SVG; regenerated
+  all PNG icons (`icon-48…512`, `maskable-192/512`) and updated manifest,
+  favicon and Apple touch icon.
+- Added bespoke art data (`lib/art-data.ts`) and renderer (`app/brand-art.tsx`):
+  12 category line glyphs (Policy, Markets, Global markets, Money, Economy,
+  Business, Tech, World, Culture, Health, Sport, Science) and 5 spot
+  illustrations (briefing, library, offline, ask, listen). Exported standalone
+  SVGs to `public/art/categories/` and `public/art/spots/` via
+  `scripts/export-art.mjs`.
+- Integrated glyphs into card chips, Quick read pills, headline rows and empty
+  states; onboarding and empty screens use spot illustrations.
+- Added theme-aware signal rings/accent bars to share cards while keeping the
+  80/20 layout.
+- Added `docs/brand-art-inventory.md` (palette, type, logo rules, glyph map,
+  spots, share-card contract, Play assets, export commands) and refreshed
+  store icon/feature graphic/screenshots.
+
 ### Verification
 
 ```bash

@@ -955,3 +955,22 @@ html[data-density="compact"] .consumer-feed { gap: 13px; }
   .story-arc > header .arc-nav button { width: 36px; height: 36px; min-height: 36px; }
   .share-sheet { align-self: flex-end; }
 }
+
+/* Bespoke art system: category glyphs, spot illustrations, refined brand lockups. */
+.story-media-tag svg { color: var(--cat, #fff); flex: 0 0 auto; }
+.story-media-tag i { display: none; }
+.eyebrow-pill.cat-pill svg { color: var(--cat, var(--if-primary)); flex: 0 0 auto; }
+.eyebrow-pill.cat-pill i { display: none; }
+.headline-copy small { gap: 5px; }
+.headline-copy small svg { color: var(--cat); flex: 0 0 auto; }
+.headline-copy small i { display: none; }
+.empty-spot { width: min(210px, 70%); margin: 0 auto 16px; color: var(--if-primary); opacity: .95; }
+.empty-spot svg { width: 100%; height: auto; display: block; }
+.consumer-empty .empty-spot + h2 { margin-top: 0; }
+.onboarding-spot { width: min(240px, 72%); margin: 22px 0 16px; color: var(--if-primary); opacity: .9; }
+.onboarding-spot svg { width: 100%; height: auto; display: block; }
+.search-result-meta { display: flex; align-items: center; gap: 5px; }
+@media (max-width: 700px) {
+  .empty-spot { width: min(180px, 62%); }
+  .onboarding-spot { width: min(190px, 60%); margin: 16px 0 12px; }
+}

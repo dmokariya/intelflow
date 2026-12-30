@@ -98,6 +98,7 @@ Last updated: 2026-12-24
 - [x] T78 Library search/filter, share-card preview sheet with theme picker, quick Ask/👍/👎 actions, Explore search prompts.
 - [x] T79 Play readiness kit — `store/images`, `store/screenshots`, `scripts/make-assetlinks.mjs`, `scripts/play-readiness-check.mjs`, `docs/play-store-submission.md`.
 - [x] T80 Cross-check competitor video audit against second audit and record adopted/adapted/avoided items.
+- [x] T81 Brand & art system — refined logo/mono/adaptive marks, 12 category glyphs, 5 spot illustrations, share-card theme motifs, exported SVGs, art inventory and refreshed Play assets.
 
 ## Android / Play Store launch (packaging can start week of 28 Dec; production gated on T60–T72; see `docs/android-launch-plan.md`)
 

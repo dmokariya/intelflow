@@ -33,6 +33,8 @@ Thirty feeds resolve to one page, and a dead publisher costs one card, not the b
 
 ## How it works
 
+- **Brand & art:** refined IF signal mark with mono/maskable variants, 12 bespoke category glyphs and 5 spot illustrations (`app/brand-art.tsx`, `lib/art-data.ts`, exports in `public/art/`), documented in `docs/brand-art-inventory.md`.
+
 - **Design system:** `app/redesign.css` layers a warm-editorial light theme and a true near-black dark theme over the app, with responsive 3/2/1-column layout, category accent colors, skeleton loaders, animated cards and safe-area mobile navigation. Icons use `lucide-react` (MIT).
 - **Share cards:** consumers pick one of four card themes (Midnight, Paper, Saffron, Emerald) in Personal details; the 1080×1350 image keeps 80% story material and a 20% faded identity band with the reader’s name and role.
 
