@@ -350,6 +350,33 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
   the new logo, palette and screenshots; `npm run play:check` now verifies them.
 - Refreshed `store/screenshots/` and `store/images/` after the art changes.
 
+### 2026-12-30 — crash reporting, retention docs and monetization plan
+
+- Added privacy-safe crash/error reporting:
+  - `lib/error-reporting.ts` + `app/error-reporter.tsx` (global errors,
+    unhandled rejections, dedupe, email redaction, query-string stripping,
+    sendBeacon/fetch, opt-out via `intelflow:crash-reports`).
+  - `app/error.tsx` and `app/global-error.tsx` report boundary errors;
+    feed failures report with `source: "feed"`.
+  - `app/api/client-errors/route.ts` (rate limit 30/min, 16 KB cap,
+    allow-lists, SHA fingerprint, D1 insert, user link if signed in).
+  - `worker/index.ts` catches unhandled Worker exceptions, logs structured
+    JSON and attempts a `client_errors` insert before returning a safe 500.
+  - D1 schema `clientErrors` + migration `drizzle/0002_client_errors.sql`.
+  - Personalize toggle “Anonymous crash reports; no query strings or personal
+    data”; privacy policy “Diagnostics and crash reports” section; Data Safety
+    updated.
+  - `docs/observability-and-crash-reporting.md` covers all surfaces (web,
+    TWA/Android, Play vitals, Worker logs, feed health), SQL triage queries,
+    process, retention, testing and runbook.
+- Added calm retention stats: Daily 7 progress + reading streak
+  (`intelflow:reading-streak`, 3 unique stories/day) and Personalize
+  day streak / read today / saved stats.
+- Added `docs/monetization-plan.md` (free launch; Play Billing + Razorpay later
+  after demand gate) and `docs/engagement-and-retention.md` (InShorts lessons,
+  what to copy/avoid, roadmap).
+- Added `tests/error-reporting.test.mjs`.
+
 ### Verification
 
 ```bash

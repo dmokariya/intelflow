@@ -3,6 +3,7 @@ import "./globals.css";
 import "./redesign.css";
 import AnalyticsConsent from "./analytics-consent";
 import ServiceWorkerRegister from "./service-worker-register";
+import ErrorReporter from "./error-reporter";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://intelflow.in"),
@@ -53,5 +54,5 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const structuredData = { "@context": "https://schema.org", "@type": "NewsMediaOrganization", name: "IntelFlow", url: "https://intelflow.in", logo: "https://intelflow.in/favicon.svg", parentOrganization: { "@type": "Organization", name: "Swarnim Capital" }, contactPoint: { "@type": "ContactPoint", email: "hello@swarnimcapital.com", contactType: "customer support", areaServed: "IN" } };
-  return <html lang="en-IN"><head><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /></head><body>{children}<AnalyticsConsent /><ServiceWorkerRegister /></body></html>;
+  return <html lang="en-IN"><head><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /></head><body>{children}<AnalyticsConsent /><ServiceWorkerRegister /><ErrorReporter /></body></html>;
 }

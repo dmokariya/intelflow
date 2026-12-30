@@ -118,7 +118,7 @@ function topicSpot(topic: string) {
   return "world";
 }
 
-export function ConsumerHub({ page, stories, savedStories, bookmarks, interests: selectedInterests, activeTopic, refreshing, lastUpdated, feedState, feedError, activeSources, contributingSources, feedMood, profile, appearance, density, onOpenProfile, onSaveProfile, onChangeAppearance, onChangeDensity, onUpdateTopicWeight, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests, sourceHealth, feedPreferences, onToggleSource }: {
+export function ConsumerHub({ page, stories, savedStories, bookmarks, interests: selectedInterests, activeTopic, refreshing, lastUpdated, feedState, feedError, activeSources, contributingSources, feedMood, profile, appearance, density, onOpenProfile, onSaveProfile, onChangeAppearance, onChangeDensity, onUpdateTopicWeight, readTodayCount, readingStreakCount, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests, sourceHealth, feedPreferences, onToggleSource }: {
   page: AppPage;
   stories: Story[];
   savedStories: Story[];
@@ -152,6 +152,8 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
   onChangeAppearance: (value: "light" | "dark") => void;
   onChangeDensity: (value: "comfortable" | "compact") => void;
   onUpdateTopicWeight: (tag: string, value: number) => void;
+  readTodayCount: number;
+  readingStreakCount: number;
 }) {
   const [storyArc, setStoryArc] = useState<Story | null>(null);
   const [interestsOpen, setInterestsOpen] = useState(false);
@@ -166,6 +168,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
   const [savedQuery, setSavedQuery] = useState("");
   const [notificationPrefs, setNotificationPrefs] = useState<{ breaking: boolean; topics: boolean; daily: boolean; start: string; end: string; streak: boolean }>(() => ({ breaking: true, topics: true, daily: true, start: "08:00", end: "22:00", streak: false, ...storage.get("intelflow:notification-prefs", {}) }));
   const [audioState, setAudioState] = useState<{ title: string; index: number; total: number; playing: boolean } | null>(null);
+  const [crashReportsEnabled, setCrashReportsEnabled] = useState(() => storage.get<boolean>("intelflow:crash-reports", true) !== false);
   const audioQueueRef = useRef<Story[]>([]);
   const audioIndexRef = useRef(0);
   const audioStopRef = useRef(false);
@@ -271,6 +274,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
           <div className="profile-avatar">{profile.photo ? <img src={profile.photo} alt="" referrerPolicy="no-referrer" /> : <span>{profile.name?.trim().charAt(0).toUpperCase() || <UserRound size={20} />}</span>}</div>
           <div><span className="eyebrow-plain">YOUR PROFILE</span><h2>{profile.name?.trim() || "Guest reader"}</h2><p>{profile.title?.trim() || (profile.googleSub ? profile.email || "Signed in" : "Browsing without an account")}</p></div>
         </div>
+        <div className="profile-stats"><div><strong>{readingStreakCount}</strong><span>day streak</span></div><div><strong>{readTodayCount}</strong><span>read today</span></div><div><strong>{bookmarks.length}</strong><span>saved</span></div></div>
         <button type="button" className="settings-action" onClick={onOpenProfile}><UserRound size={15} /> Edit profile & share card identity</button>
       </section>
       <section className="personalize-card">
@@ -304,6 +308,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
           <label className="toggle-row"><span><strong>Breaking & regulator updates</strong><small>Official circulars and major market moves</small></span><input type="checkbox" checked={notificationPrefs.breaking} onChange={(event) => updateNotificationPrefs({ breaking: event.target.checked })} /></label>
           <label className="toggle-row"><span><strong>Your topics</strong><small>Stories matching your interests</small></span><input type="checkbox" checked={notificationPrefs.topics} onChange={(event) => updateNotificationPrefs({ topics: event.target.checked })} /></label>
           <label className="toggle-row"><span><strong>Streak reminders</strong><small>Opt-in nudge to finish Daily 7</small></span><input type="checkbox" checked={notificationPrefs.streak} onChange={(event) => updateNotificationPrefs({ streak: event.target.checked })} /></label>
+          <label className="toggle-row"><span><strong>Anonymous crash reports</strong><small>Helps fix errors. No query strings or personal data.</small></span><input type="checkbox" checked={crashReportsEnabled} onChange={(event) => { const next = event.target.checked; setCrashReportsEnabled(next); storage.set("intelflow:crash-reports", next); }} /></label>
         </div>
         <div className="quiet-hours"><label>Quiet hours start<input type="time" value={notificationPrefs.start} onChange={(event) => updateNotificationPrefs({ start: event.target.value })} /></label><label>End<input type="time" value={notificationPrefs.end} onChange={(event) => updateNotificationPrefs({ end: event.target.value })} /></label></div>
         <p className="settings-note">Saved now. Push delivery is enabled in the Android app (T59); this browser does not send notifications.</p>
@@ -363,7 +368,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     {page === "saved" && <header className="feed-heading"><div><span className="eyebrow-pill"><Bookmark size={13} /> YOUR LIBRARY</span><h1>Worth keeping.</h1><p>{currentStories.length ? `${currentStories.length} saved ${currentStories.length === 1 ? "story" : "stories"} · synced with your profile` : "Stories you save stay here, even after they leave the feed."}</p></div></header>}
     {page === "saved" && currentStories.length > 0 && <div className="library-search"><label className="search-box" htmlFor="library-search"><Search size={17} aria-hidden="true" /><input id="library-search" type="search" value={savedQuery} onChange={(event) => setSavedQuery(event.target.value)} placeholder="Search saved stories, publishers or topics" autoComplete="off" /></label></div>}
     {page === "feed" && <div className="feed-mode-row"><div className="feed-moods" aria-label="Choose feed mode">{([["for-you","For You"],["light","Light & Trending"],["surprise","Surprise Me"],["daily-seven","Daily 7"]] as Array<[FeedMood,string]>).map(([value,label]) => <button key={value} className={feedMood === value ? "active" : ""} onClick={() => { onMoodChange(value); productEvent("feed_mode_changed", { properties: { mode: value } }); }}>{label}</button>)}</div><button className="edit-interests" onClick={() => setInterestsOpen(true)}><SlidersHorizontal size={14} /> Edit interests</button></div>}
-    {page === "feed" && feedMood === "daily-seven" && <div className="daily-seven-progress"><div><Sparkles size={16} /><strong>Your Daily 7</strong></div><span>Five essential reads, one to broaden you, one light story. A clear finish.</span>{currentStories.length > 0 && <button className="listen-button" onClick={() => startListening(currentStories)}><Headphones size={14} /> Listen</button>}</div>}
+    {page === "feed" && feedMood === "daily-seven" && <div className="daily-seven-progress"><div><Sparkles size={16} /><strong>Your Daily 7</strong></div><span>{Math.min(readTodayCount, Math.max(currentStories.length, 7))} of {Math.max(currentStories.length, 7)} read today{readingStreakCount > 0 ? ` · ${readingStreakCount} day streak` : ""} · Five essential reads, one to broaden you, one light story.</span>{currentStories.length > 0 && <button className="listen-button" onClick={() => startListening(currentStories)}><Headphones size={14} /> Listen</button>}</div>}
     {loadingFeed ? <FeedSkeleton /> : !visibleSavedStories.length ? <div className="consumer-empty"><div className="empty-spot"><SpotArt name={page === "saved" ? "library" : feedState === "error" ? "offline" : "briefing"} /></div><h2>{feedState === "loading" ? "Checking live sources…" : feedState === "error" ? "The live feed is unavailable." : page === "saved" ? (savedQuery.trim() ? "No saved stories match that search." : "Nothing saved yet.") : "No stories match this view."}</h2><p>{feedState === "error" ? feedError || "The publishers did not respond. Try again in a moment." : page === "saved" ? (savedQuery.trim() ? "Try another keyword, or clear the search." : "Tap the bookmark on any story. It stays here even after it leaves the feed.") : "Choose another topic or refresh the briefing."}</p>{feedState === "error" ? <button onClick={onRefresh}>Retry</button> : page === "saved" && savedQuery.trim() ? <button onClick={() => setSavedQuery("")}>Clear search</button> : <button onClick={() => onNavigate("feed")}>Open today’s briefing</button>}</div> : <div className="consumer-feed">{visibleSavedStories.map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => saveWithToast(story)} onOpen={() => openStoryArc(story)} onAsk={() => openStoryArc(story, true)} onShare={() => openShareSheet(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>}
     {page === "feed" && feedMood === "daily-seven" && currentStories.length > 0 && <div className="daily-seven-finish"><span><Check size={18} /></span><strong>You’re caught up.</strong><p>Come back later for a fresh seven.</p></div>}
     {page !== "saved" && <button className="discover-more" onClick={() => onNavigate("explore")}><span><Sparkles size={16} /> Explore your topics</span><ArrowUpRight size={17} /></button>}

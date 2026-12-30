@@ -33,6 +33,8 @@ Thirty feeds resolve to one page, and a dead publisher costs one card, not the b
 
 ## How it works
 
+- **Crash reporting:** lightweight first-party error capture (`/api/client-errors` → D1 `client_errors`) for web/TWA/worker errors, with an opt-out toggle, email redaction and 90-day retention; triage runbook in `docs/observability-and-crash-reporting.md`.
+
 - **Brand & art:** refined IF signal mark with mono/maskable variants, 12 bespoke category glyphs and 5 spot illustrations (`app/brand-art.tsx`, `lib/art-data.ts`, exports in `public/art/`), documented in `docs/brand-art-inventory.md`.
 
 - **Design system:** `app/redesign.css` layers a warm-editorial light theme and a true near-black dark theme over the app, with responsive 3/2/1-column layout, category accent colors, skeleton loaders, animated cards and safe-area mobile navigation. Icons use `lucide-react` (MIT).

@@ -100,6 +100,9 @@ Last updated: 2026-12-24
 - [x] T80 Cross-check competitor video audit against second audit and record adopted/adapted/avoided items.
 - [x] T81 Brand & art system — refined logo/mono/adaptive marks, 12 category glyphs, 5 spot illustrations, share-card theme motifs, exported SVGs, art inventory and refreshed Play assets.
 - [x] T82 Extended artwork — 12 spot illustrations, topic-hub/heading art, animated audio equalizer, and six 1080×1920 device-frame Play promo graphics.
+- [x] T83 Crash & error observability — client reporter (global/boundary/feed), `/api/client-errors`, D1 `client_errors` migration, worker catch, opt-out toggle, privacy + Data Safety + `docs/observability-and-crash-reporting.md`.
+- [x] T84 Calm retention mechanics — reading streak + read-today stats in Daily 7/Personalize and `docs/engagement-and-retention.md`.
+- [x] T85 Monetization timing + payment architecture documented (`docs/monetization-plan.md`): free launch, Play Billing/Razorpay later after demand gate.
 
 ## Android / Play Store launch (packaging can start week of 28 Dec; production gated on T60–T72; see `docs/android-launch-plan.md`)
 

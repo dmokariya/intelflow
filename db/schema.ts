@@ -65,3 +65,25 @@ export const userEvents = sqliteTable("user_events", {
   index("events_user_idx").on(table.userId, table.occurredAt),
   index("events_name_idx").on(table.eventName, table.occurredAt),
 ]);
+
+export const clientErrors = sqliteTable("client_errors", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id"),
+  anonymousId: text("anonymous_id"),
+  sessionId: text("session_id"),
+  source: text("source").notNull(),
+  severity: text("severity").notNull().default("error"),
+  message: text("message").notNull(),
+  stack: text("stack").notNull().default(""),
+  route: text("route").notNull().default(""),
+  release: text("release").notNull().default(""),
+  platform: text("platform").notNull().default("web"),
+  userAgent: text("user_agent").notNull().default(""),
+  context: text("context").notNull().default("{}"),
+  fingerprint: text("fingerprint").notNull().default(""),
+  occurredAt: integer("occurred_at").notNull(),
+}, (table) => [
+  index("client_errors_time_idx").on(table.occurredAt),
+  index("client_errors_fingerprint_idx").on(table.fingerprint, table.occurredAt),
+  index("client_errors_source_idx").on(table.source, table.occurredAt),
+]);

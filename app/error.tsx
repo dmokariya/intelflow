@@ -1,8 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { reportClientError } from "../lib/error-reporting";
 
-export default function AppError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    reportClientError({ message: error.message || "App boundary error", stack: error.stack || "", source: "web-boundary", severity: "error", context: { digest: error.digest || "" } });
+  }, [error]);
   return <main className="loading-shell">
     <section className="loading-hero">
       <span>SOMETHING WENT WRONG</span>

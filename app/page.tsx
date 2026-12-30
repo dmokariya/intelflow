@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Compass, ListOrdered, LogIn, Moon, Newspaper, SlidersHorizontal, Sparkles, Sun } from "lucide-react";
 import { Brand, ConsumerHub, PersonalDetails } from "./consumer-components";
 import { SpotArt } from "./brand-art";
+import { reportClientError } from "../lib/error-reporting";
 import { createShareImage } from "../lib/share-card";
 import {
   defaultPersonalProfile,
@@ -50,6 +51,7 @@ export default function Home() {
   const [personalOpen, setPersonalOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [readingStreak, setReadingStreak] = useState<{ count: number; lastDate: string; todayIds: string[] }>({ count: 0, lastDate: "", todayIds: [] });
   const [viewedStories, setViewedStories] = useState<string[]>([]);
   const [feedMood, setFeedMood] = useState<FeedMood>("for-you");
   const [feedPreferences, setFeedPreferences] = useState<FeedPreferences>(emptyFeedPreferences);
@@ -81,6 +83,7 @@ export default function Home() {
     setFeedPreferences(storage.get("intelflow:feed-preferences", emptyFeedPreferences));
     setDarkMode(storage.get("intelflow:dark-mode", false));
     setDensity(storage.get<"comfortable" | "compact">("intelflow:density", "comfortable") === "compact" ? "compact" : "comfortable");
+    setReadingStreak(storage.get("intelflow:reading-streak", { count: 0, lastDate: "", todayIds: [] }));
     const applyUrlState = () => {
       const parameters = new URLSearchParams(window.location.search);
       const requestedPage = parameters.get("view") as AppPage | null;
@@ -181,6 +184,7 @@ export default function Home() {
       .catch((error: unknown) => {
         setFeedState("error");
         setFeedError(error instanceof Error ? error.message : "Feed unavailable");
+        reportClientError({ message: error instanceof Error ? error.message : "Feed unavailable", stack: error instanceof Error ? error.stack : "", source: "feed", severity: "warning", context: { force: Boolean(force), offline: typeof navigator !== "undefined" ? !navigator.onLine : false } });
       })
       .finally(() => setRefreshing(false));
   }
@@ -345,7 +349,22 @@ export default function Home() {
     productEvent("topic_opened", { topic });
   }
 
-  function openStory(story: Story, callback: () => void) { const next=Array.from(new Set([...viewedStories,String(story.id)])).slice(-300); setViewedStories(next); storage.set("intelflow:viewed-stories",next); productEvent("story_viewed",{storyId:story.id,topic:story.tags[0]}); callback(); }
+  function openStory(story: Story, callback: () => void) {
+    const next = Array.from(new Set([...viewedStories, String(story.id)])).slice(-300);
+    setViewedStories(next); storage.set("intelflow:viewed-stories", next);
+    const dayString = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + offset * 86_400_000));
+    const today = dayString(); const yesterday = dayString(-1);
+    setReadingStreak((current) => {
+      const ids = current.lastDate === today ? Array.from(new Set([...current.todayIds, String(story.id)])) : [String(story.id)];
+      let count = current.count;
+      if (current.lastDate !== today && ids.length >= 3) count = current.lastDate === yesterday ? current.count + 1 : 1;
+      if (current.lastDate && current.lastDate !== today && current.lastDate !== yesterday) count = 0;
+      const updated = { count, lastDate: today, todayIds: ids };
+      storage.set("intelflow:reading-streak", updated);
+      return updated;
+    });
+    productEvent("story_viewed", { storyId: story.id, topic: story.tags[0] }); callback();
+  }
 
   async function shareStory(story: Story) {
     if (!personalProfile.name) { setPersonalOpen(true); productEvent("share_started", { storyId: story.id, topic: story.tags[0], properties: { login_required: true } }); return; }
@@ -561,6 +580,8 @@ export default function Home() {
         onChangeAppearance={(value) => setDarkMode(value === "dark")}
         onChangeDensity={setDensity}
         onUpdateTopicWeight={updateTopicWeight}
+        readTodayCount={readingStreak.lastDate === new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()) ? readingStreak.todayIds.length : 0}
+        readingStreakCount={[new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()), new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - 86_400_000))].includes(readingStreak.lastDate) ? readingStreak.count : 0}
       />
 
       </div>

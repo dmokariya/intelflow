@@ -85,8 +85,21 @@ const worker = {
       return withSecurityHeaders(response);
     }
 
-    const response = await handler.fetch(request, env, ctx);
-    return withSecurityHeaders(response);
+    try {
+      const response = await handler.fetch(request, env, ctx);
+      return withSecurityHeaders(response);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(JSON.stringify({ level: "error", kind: "worker_unhandled", message, path: url.pathname }));
+      try {
+        const db = (env as unknown as { DB?: D1Database }).DB;
+        if (db) {
+          await db.prepare("INSERT INTO client_errors (source, severity, message, stack, route, release, platform, context, occurred_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind("worker", "fatal", message.slice(0, 500), (error instanceof Error ? error.stack || "" : "").slice(0, 4000), url.pathname.slice(0, 180), "worker", "worker", JSON.stringify({ kind: "worker_unhandled" }), Date.now()).run();
+        }
+      } catch { /* logging must never mask the original error */ }
+      return withSecurityHeaders(new Response("Service temporarily unavailable.", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }));
+    }
   },
 };
 

@@ -141,8 +141,9 @@ The Worker serves it with `application/json`. Verification fails if the fingerpr
      - App activity: story views, saves, shares, searches/modes — analytics and personalization (only after analytics consent)
      - Device or other IDs: random anonymous ID and Google Analytics client ID when analytics is allowed
      - Approximate location: inferred by Google Analytics from IP when analytics is allowed (declare as optional analytics collection)
+     - App info and performance: **Crash logs and diagnostics** — error message, stack trace, page path (no query strings), release, platform, app/browser version, anonymous/session IDs. On by default with opt-out in Personalize → “Anonymous crash reports”; retained up to 90 days. See `docs/observability-and-crash-reporting.md`.
    - **Not collected**: precise location, financial info, health/fitness, messages, contacts, calendar, browsing history of other apps
-   - **Security**: data encrypted in transit (HTTPS/TLS); users can request deletion in-app and at `/delete-account`
+   - **Security**: data encrypted in transit (HTTPS/TLS); users can request deletion in-app and at `/delete-account`; crash reports never include query strings, cookies, story text or emails (emails in error text are redacted)
    - **No ads / no advertising ID**; no sale of personal data
    - Google Analytics 4 / Tag Manager act as service providers; scripts load only after the user taps “Allow analytics”
 4. **Store listing assets** (already in `store/`):
