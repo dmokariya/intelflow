@@ -38,8 +38,9 @@ import {
   X,
 } from "lucide-react";
 import { answerFromStory, suggestedQuestions, type AskAnswer } from "../lib/ask-intelflow";
-import { createShareImage } from "../lib/share-card";
+import { createRecapImage, createShareImage } from "../lib/share-card";
 import { CategoryGlyph, SpotArt } from "./brand-art";
+import { disablePush, enablePush, getPushStatus, syncPushPrefs, type PushPrefs, type PushStatus } from "../lib/push-client";
 import {
   SHARE_THEMES,
   categoryColor,
@@ -118,7 +119,7 @@ function topicSpot(topic: string) {
   return "world";
 }
 
-export function ConsumerHub({ page, stories, savedStories, bookmarks, interests: selectedInterests, activeTopic, refreshing, lastUpdated, feedState, feedError, activeSources, contributingSources, feedMood, profile, appearance, density, onOpenProfile, onSaveProfile, onChangeAppearance, onChangeDensity, onUpdateTopicWeight, readTodayCount, readingStreakCount, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests, sourceHealth, feedPreferences, onToggleSource }: {
+export function ConsumerHub({ page, stories, savedStories, bookmarks, interests: selectedInterests, activeTopic, refreshing, lastUpdated, feedState, feedError, activeSources, contributingSources, feedMood, profile, appearance, density, onOpenProfile, onSaveProfile, onChangeAppearance, onChangeDensity, onUpdateTopicWeight, readTodayCount, readingStreakCount, onShareRecap, onRefresh, onNavigate, onChooseTopic, onToggleBookmark, onShare, onOpenStory, onMoodChange, onStoryPreference, onUpdateInterests, sourceHealth, feedPreferences, onToggleSource }: {
   page: AppPage;
   stories: Story[];
   savedStories: Story[];
@@ -154,6 +155,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
   onUpdateTopicWeight: (tag: string, value: number) => void;
   readTodayCount: number;
   readingStreakCount: number;
+  onShareRecap: (stories: Story[]) => Promise<void>;
 }) {
   const [storyArc, setStoryArc] = useState<Story | null>(null);
   const [interestsOpen, setInterestsOpen] = useState(false);
@@ -166,7 +168,10 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
   const [shareTarget, setShareTarget] = useState<Story | null>(null);
   const [storyArcAsk, setStoryArcAsk] = useState(false);
   const [savedQuery, setSavedQuery] = useState("");
-  const [notificationPrefs, setNotificationPrefs] = useState<{ breaking: boolean; topics: boolean; daily: boolean; start: string; end: string; streak: boolean }>(() => ({ breaking: true, topics: true, daily: true, start: "08:00", end: "22:00", streak: false, ...storage.get("intelflow:notification-prefs", {}) }));
+  const [notificationPrefs, setNotificationPrefs] = useState<{ breaking: boolean; topics: boolean; daily: boolean; start: string; end: string; streak: boolean; dailyTime: string }>(() => ({ breaking: true, topics: true, daily: true, start: "22:00", end: "07:00", streak: false, dailyTime: "07:30", ...storage.get("intelflow:notification-prefs", {}) }));
+  const [pushState, setPushState] = useState<PushStatus>("loading");
+  const [biteOpen, setBiteOpen] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
   const [audioState, setAudioState] = useState<{ title: string; index: number; total: number; playing: boolean } | null>(null);
   const [crashReportsEnabled, setCrashReportsEnabled] = useState(() => storage.get<boolean>("intelflow:crash-reports", true) !== false);
   const audioQueueRef = useRef<Story[]>([]);
@@ -183,11 +188,32 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
   const submitFeedback = (reason: string) => { productEvent("scroll_feedback", { properties: { reason } }); storage.set("intelflow:stop-feedback", true); setFeedbackSent(true); };
   const openShareSheet = (story: Story) => {
     if (!profile.name.trim()) { onOpenProfile(); showToast("Add your name to create a share card"); return; }
+    productEvent("share_preview_opened", { storyId: story.id, topic: story.tags[0] });
     setShareTarget(story);
   };
+  const toPushPrefs = (prefs: typeof notificationPrefs): PushPrefs => ({ daily: prefs.daily, topics: prefs.topics, breaking: prefs.breaking, streak: prefs.streak, dailyTime: prefs.dailyTime, quietStart: prefs.start, quietEnd: prefs.end });
   const updateNotificationPrefs = (patch: Partial<typeof notificationPrefs>) => {
-    setNotificationPrefs((current) => { const next = { ...current, ...patch }; storage.set("intelflow:notification-prefs", next); return next; });
+    setNotificationPrefs((current) => {
+      const next = { ...current, ...patch };
+      storage.set("intelflow:notification-prefs", next);
+      if (pushState === "enabled") void syncPushPrefs(toPushPrefs(next));
+      return next;
+    });
   };
+  const turnOnPush = async () => {
+    setPushState("loading");
+    const next = await enablePush(toPushPrefs(notificationPrefs));
+    setPushState(next);
+    if (next === "enabled") productEvent("notification_enabled");
+    showToast(next === "enabled" ? "Daily briefing notifications enabled" : next === "blocked" ? "Notifications blocked in browser settings" : next === "unconfigured" ? "Push keys are not configured on the server yet" : next === "unsupported" ? "Notifications are not supported here" : "Notifications were not enabled");
+  };
+  const turnOffPush = async () => {
+    await disablePush();
+    setPushState("off");
+    productEvent("notification_disabled");
+    showToast("Notifications turned off on this device");
+  };
+  useEffect(() => { void getPushStatus().then(setPushState); }, []);
   const stopAudio = () => {
     audioStopRef.current = true;
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -251,9 +277,11 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     showToast(wasSaved ? "Removed from library" : "Saved to library");
   };
 
-  const overlays = <>{storyArc && <StoryArc story={storyArc} stories={currentStories} initialAsk={storyArcAsk} onSelect={(next) => onOpenStory(next, () => { productEvent("storyarc_opened", { storyId: next.id, topic: next.tags[0] }); setStoryArcAsk(false); setStoryArc(next); })} onClose={() => setStoryArc(null)} onShare={(next) => openShareSheet(next)} onListen={(next) => startListening([next], 0)} />}
+  const overlays = <>{storyArc && <StoryArc story={storyArc} stories={currentStories} initialAsk={storyArcAsk} followedTopics={selectedInterests} onToggleTopic={(topic) => { const next = selectedInterests.includes(topic) ? selectedInterests.filter((item) => item !== topic) : [...selectedInterests, topic]; onUpdateInterests(next); productEvent("topic_followed", { topic }); showToast(selectedInterests.includes(topic) ? `Unfollowed ${topic}` : `Following ${topic}`); }} onSelect={(next) => onOpenStory(next, () => { productEvent("storyarc_opened", { storyId: next.id, topic: next.tags[0] }); setStoryArcAsk(false); setStoryArc(next); })} onClose={() => setStoryArc(null)} onShare={(next) => openShareSheet(next)} onListen={(next) => startListening([next], 0)} />}
     {interestsOpen && <InterestEditor selected={selectedInterests} onClose={() => setInterestsOpen(false)} onSave={(next) => { onUpdateInterests(next); setInterestsOpen(false); }} />}
     {shareTarget && <ShareSheet story={shareTarget} profile={profile} onClose={() => setShareTarget(null)} onSaveProfile={onSaveProfile} onShare={onShare} />}
+    {recapOpen && <ShareSheet story={stories[0]} recapStories={stories} profile={profile} onClose={() => setRecapOpen(false)} onSaveProfile={onSaveProfile} onShare={onShare} onShareRecap={onShareRecap} />}
+    {biteOpen && <BiteMode stories={currentStories} savedIds={bookmarks} onClose={() => setBiteOpen(false)} onSave={(story) => { saveWithToast(story); }} onShare={(story) => { setBiteOpen(false); openShareSheet(story); }} onOpenStory={(story) => { setBiteOpen(false); openStoryArc(story); }} />}
     {audioState && <div className="audio-bar" role="region" aria-label="Read aloud player">
       <button className="audio-toggle" onClick={toggleAudio} aria-label={audioState.playing ? "Pause reading" : "Resume reading"}>{audioState.playing ? <Pause size={17} /> : <Play size={17} />}</button>
       <div className="audio-meta"><span>READ ALOUD · DEVICE VOICE</span><strong>{audioState.title}</strong></div>
@@ -310,8 +338,12 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
           <label className="toggle-row"><span><strong>Streak reminders</strong><small>Opt-in nudge to finish Daily 7</small></span><input type="checkbox" checked={notificationPrefs.streak} onChange={(event) => updateNotificationPrefs({ streak: event.target.checked })} /></label>
           <label className="toggle-row"><span><strong>Anonymous crash reports</strong><small>Helps fix errors. No query strings or personal data.</small></span><input type="checkbox" checked={crashReportsEnabled} onChange={(event) => { const next = event.target.checked; setCrashReportsEnabled(next); storage.set("intelflow:crash-reports", next); }} /></label>
         </div>
-        <div className="quiet-hours"><label>Quiet hours start<input type="time" value={notificationPrefs.start} onChange={(event) => updateNotificationPrefs({ start: event.target.value })} /></label><label>End<input type="time" value={notificationPrefs.end} onChange={(event) => updateNotificationPrefs({ end: event.target.value })} /></label></div>
-        <p className="settings-note">Saved now. Push delivery is enabled in the Android app (T59); this browser does not send notifications.</p>
+        <div className="push-control">
+          <div><strong>Device notifications</strong><small>{pushState === "enabled" ? "Daily 7 reminder is active at your chosen time." : pushState === "blocked" ? "Notifications are blocked in browser settings." : pushState === "unconfigured" ? "Push keys are not configured on the server yet." : pushState === "unsupported" ? "Push is not supported in this browser." : "Enable Daily 7 reminders on this device."}</small></div>
+          {pushState === "enabled" ? <button type="button" className="push-button" onClick={() => void turnOffPush()}>Disable</button> : <button type="button" className="push-button" onClick={() => void turnOnPush()} disabled={pushState === "loading" || pushState === "unsupported" || pushState === "blocked" || pushState === "unconfigured"}>{pushState === "loading" ? "Checking…" : "Enable"}</button>}
+        </div>
+        <div className="quiet-hours"><label>Daily briefing time<input type="time" value={notificationPrefs.dailyTime} onChange={(event) => updateNotificationPrefs({ dailyTime: event.target.value })} /></label><label>Quiet starts<input type="time" value={notificationPrefs.start} onChange={(event) => updateNotificationPrefs({ start: event.target.value })} /></label><label>Quiet ends<input type="time" value={notificationPrefs.end} onChange={(event) => updateNotificationPrefs({ end: event.target.value })} /></label></div>
+        <p className="settings-note">Preferences are saved on this device and synced when device notifications are enabled. Push delivery requires the VAPID secrets and cron trigger documented in `docs/observability-and-crash-reporting.md`; notifications also work inside the Android TWA.</p>
       </section>
     </div>
     <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
@@ -322,7 +354,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     const topStories = stories.slice(0, 20);
     const loadingHeadlines = feedState === "loading" && !topStories.length;
     return <section className="consumer-surface headlines-surface if-enter">
-      <header className="consumer-heading"><div><span className="eyebrow-pill"><ListOrdered size={13} /> HEADLINES</span><h1>{profile.name?.trim() ? `${profile.name.trim().split(/\s+/)[0]}’s Top 20` : "Today’s Top 20"}.</h1><p>What happened today, ranked by importance and coverage — every item keeps its publisher and link.</p></div><div className="heading-side"><SpotArt name="briefing" className="heading-spot" />{topStories.length > 0 && <button className="listen-button" onClick={() => startListening(topStories)}><Headphones size={15} /> Listen</button>}</div></header>
+      <header className="consumer-heading"><div><span className="eyebrow-pill"><ListOrdered size={13} /> HEADLINES</span><h1>{profile.name?.trim() ? `${profile.name.trim().split(/\s+/)[0]}’s Top 20` : "Today’s Top 20"}.</h1><p>What happened today, ranked by importance and coverage — every item keeps its publisher and link.</p></div><div className="heading-side"><SpotArt name="briefing" className="heading-spot" />{topStories.length > 0 && <button className="listen-button" onClick={() => startListening(topStories)}><Headphones size={15} /> Listen</button>}{topStories.length >= 3 && <button className="listen-button" onClick={() => setRecapOpen(true)}><Share2 size={15} /> Share Top 3</button>}</div></header>
       {loadingHeadlines ? <FeedSkeleton /> : !topStories.length ? <div className="consumer-empty"><div className="empty-spot"><SpotArt name="briefing" /></div><h2>{feedState === "error" ? "The live feed is unavailable." : "No headlines yet."}</h2><p>{feedError || "Refresh the briefing to pull today’s top stories."}</p><button onClick={onRefresh}>Retry</button></div> : <>
         <div className="consumer-feed headlines-lead">{topStories.slice(0, 3).map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => saveWithToast(story)} onOpen={() => openStoryArc(story)} onAsk={() => openStoryArc(story, true)} onShare={() => openShareSheet(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>
         <ol className="headline-list">{topStories.slice(3).map((story, index) => <li key={story.id} style={{ "--cat": categoryColor(story) } as CSSProperties}>
@@ -331,6 +363,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
           <div className="headline-copy"><small><CategoryGlyph category={story.category} size={12} />{storyCategoryLabel(story)} · {story.source} · {story.age}</small><button className="headline-title" onClick={() => openStoryArc(story)}>{story.title}</button>{story.coverage > 1 && <em>Covered by {story.coverage} reports</em>}</div>
           <button className={`headline-save ${bookmarks.includes(story.id) ? "saved" : ""}`} onClick={() => saveWithToast(story)} aria-label={bookmarks.includes(story.id) ? "Remove saved story" : "Save story"}>{bookmarks.includes(story.id) ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}</button>
         </li>)}</ol>
+        {(() => { const lighter = topStories.slice(3).find((story) => (story.sourceRole === "light" || ["culture", "sports", "science", "health"].includes(story.category || "")) && /win|wins|launch|record|first|milestone|celebrat|recover|growth|approve|rescue|discover|victory|champion|festival|study/i.test(`${story.title} ${story.summary}`)) || topStories.slice(3).find((story) => story.sourceRole === "light"); if (!lighter) return null; return <section className="lighter-read" style={{ "--cat": categoryColor(lighter) } as CSSProperties}><div><span className="eyebrow-plain">A LIGHTER READ</span><h3>{lighter.title}</h3><p>{lighter.summary}</p><small>{lighter.source} · {lighter.age} · {storyCategoryLabel(lighter)}</small></div><button onClick={() => openStoryArc(lighter)}>Read <ArrowUpRight size={15} /></button></section>; })()}
       </>}
       <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
       {overlays}
@@ -367,7 +400,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     {page === "feed" && <header className="feed-heading"><div><span className="eyebrow-pill"><i className="live-dot" /> {activeTopic === "For you" ? feedDate : activeTopic.toUpperCase()}</span><h1>Today’s briefing.</h1><p>{(contributingSources || activeSources) ? `${contributingSources || activeSources} publishers${lastUpdated ? ` · updated ${lastUpdated}` : ""}` : "Fresh stories, with the source attached."}</p></div><button className={`refresh-button ${refreshing ? "is-refreshing" : ""}`} onClick={onRefresh} disabled={refreshing} aria-label="Refresh stories"><RefreshCw size={18} /></button></header>}
     {page === "saved" && <header className="feed-heading"><div><span className="eyebrow-pill"><Bookmark size={13} /> YOUR LIBRARY</span><h1>Worth keeping.</h1><p>{currentStories.length ? `${currentStories.length} saved ${currentStories.length === 1 ? "story" : "stories"} · synced with your profile` : "Stories you save stay here, even after they leave the feed."}</p></div></header>}
     {page === "saved" && currentStories.length > 0 && <div className="library-search"><label className="search-box" htmlFor="library-search"><Search size={17} aria-hidden="true" /><input id="library-search" type="search" value={savedQuery} onChange={(event) => setSavedQuery(event.target.value)} placeholder="Search saved stories, publishers or topics" autoComplete="off" /></label></div>}
-    {page === "feed" && <div className="feed-mode-row"><div className="feed-moods" aria-label="Choose feed mode">{([["for-you","For You"],["light","Light & Trending"],["surprise","Surprise Me"],["daily-seven","Daily 7"]] as Array<[FeedMood,string]>).map(([value,label]) => <button key={value} className={feedMood === value ? "active" : ""} onClick={() => { onMoodChange(value); productEvent("feed_mode_changed", { properties: { mode: value } }); }}>{label}</button>)}</div><button className="edit-interests" onClick={() => setInterestsOpen(true)}><SlidersHorizontal size={14} /> Edit interests</button></div>}
+    {page === "feed" && <div className="feed-mode-row"><div className="feed-moods" aria-label="Choose feed mode">{([["for-you","For You"],["light","Light & Trending"],["surprise","Surprise Me"],["daily-seven","Daily 7"]] as Array<[FeedMood,string]>).map(([value,label]) => <button key={value} className={feedMood === value ? "active" : ""} onClick={() => { onMoodChange(value); productEvent("feed_mode_changed", { properties: { mode: value } }); }}>{label}</button>)}</div><button className="edit-interests" onClick={() => setInterestsOpen(true)}><SlidersHorizontal size={14} /> Edit interests</button><button className="bite-button" onClick={() => { setBiteOpen(true); productEvent("bite_mode_opened"); }}><Sparkles size={14} /> Bite mode</button></div>}
     {page === "feed" && feedMood === "daily-seven" && <div className="daily-seven-progress"><div><Sparkles size={16} /><strong>Your Daily 7</strong></div><span>{Math.min(readTodayCount, Math.max(currentStories.length, 7))} of {Math.max(currentStories.length, 7)} read today{readingStreakCount > 0 ? ` · ${readingStreakCount} day streak` : ""} · Five essential reads, one to broaden you, one light story.</span>{currentStories.length > 0 && <button className="listen-button" onClick={() => startListening(currentStories)}><Headphones size={14} /> Listen</button>}</div>}
     {loadingFeed ? <FeedSkeleton /> : !visibleSavedStories.length ? <div className="consumer-empty"><div className="empty-spot"><SpotArt name={page === "saved" ? "library" : feedState === "error" ? "offline" : "briefing"} /></div><h2>{feedState === "loading" ? "Checking live sources…" : feedState === "error" ? "The live feed is unavailable." : page === "saved" ? (savedQuery.trim() ? "No saved stories match that search." : "Nothing saved yet.") : "No stories match this view."}</h2><p>{feedState === "error" ? feedError || "The publishers did not respond. Try again in a moment." : page === "saved" ? (savedQuery.trim() ? "Try another keyword, or clear the search." : "Tap the bookmark on any story. It stays here even after it leaves the feed.") : "Choose another topic or refresh the briefing."}</p>{feedState === "error" ? <button onClick={onRefresh}>Retry</button> : page === "saved" && savedQuery.trim() ? <button onClick={() => setSavedQuery("")}>Clear search</button> : <button onClick={() => onNavigate("feed")}>Open today’s briefing</button>}</div> : <div className="consumer-feed">{visibleSavedStories.map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => saveWithToast(story)} onOpen={() => openStoryArc(story)} onAsk={() => openStoryArc(story, true)} onShare={() => openShareSheet(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>}
     {page === "feed" && feedMood === "daily-seven" && currentStories.length > 0 && <div className="daily-seven-finish"><span><Check size={18} /></span><strong>You’re caught up.</strong><p>Come back later for a fresh seven.</p></div>}
@@ -393,6 +426,7 @@ function InterestEditor({ selected, onClose, onSave }: { selected: string[]; onC
 
 function ConsumerStory({ story, index, saved, onSave, onOpen, onAsk, onShare, onPreference }: { story: Story; index: number; saved: boolean; onSave: () => void; onOpen: () => void; onAsk: () => void; onShare: () => void; onPreference: (preference: StoryPreference | "hide-source") => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const isFallback = story.summaryOrigin === "neutral-fallback";
   const publisher = publisherShortName(story.source);
   const openSource = () => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] });
@@ -414,7 +448,7 @@ function ConsumerStory({ story, index, saved, onSave, onOpen, onAsk, onShare, on
       </div>
       <h2><button onClick={onOpen} className="story-headline">{story.title}</button></h2>
       {story.coverage > 1 && <div className="coverage-note"><Sparkles size={12} /> Covered by {story.coverage} reports</div>}
-      {isFallback ? <p className="excerpt-fallback">No publisher excerpt available — <a onClick={openSource} href={story.sourceUrl} target="_blank" rel="noreferrer">open original <ArrowUpRight size={13} /></a></p> : <><div className="excerpt-head"><span className="excerpt-label">Publisher excerpt</span><span className="reading-time">{readingTime(story.summary)}</span></div><p className="story-excerpt">{story.summary}</p></>}
+      {isFallback ? <p className="excerpt-fallback">No publisher excerpt available — <a onClick={openSource} href={story.sourceUrl} target="_blank" rel="noreferrer">open original <ArrowUpRight size={13} /></a></p> : <><div className="excerpt-head"><span className="excerpt-label">Publisher excerpt</span><span className="reading-time">{readingTime(story.summary)}</span></div><p className={`story-excerpt ${expanded ? "expanded" : ""}`}>{story.summary}</p>{story.summary.length > 165 && <button type="button" className="read-more-toggle" onClick={() => setExpanded((value) => !value)}>{expanded ? "Show less" : "Read more"}</button>}</>}
       <footer>
         <button className="primary-action" onClick={onOpen}>Quick read <ArrowUpRight size={15} /></button>
         <button className="ask-action" onClick={onAsk} aria-label={`Ask IntelFlow about ${story.title}`}><Sparkles size={14} /> Ask</button>
@@ -431,7 +465,14 @@ function MiniStory({ story, saved, onSave, onOpen }: { story: Story; saved: bool
   return <article className="mini-story" style={{ "--cat": categoryColor(story) } as CSSProperties}><button onClick={onOpen}><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><span><small>{storyCategoryLabel(story)}</small>{story.title}</span></button><button className={saved ? "saved" : ""} onClick={onSave} aria-label={saved ? "Remove saved story" : "Save story"}>{saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}</button></article>;
 }
 
-function StoryArc({ story, stories, initialAsk = false, onSelect, onClose, onShare, onListen }: { story: Story; stories: Story[]; initialAsk?: boolean; onSelect: (story: Story) => void; onClose: () => void; onShare: (story: Story) => void | Promise<void>; onListen: (story: Story) => void }) {
+function interestForTag(tag: string) {
+  const aliases: Record<string, string> = { Policy: "Regulation", Government: "Regulation", Space: "Science", Culture: "Entertainment", Business: "Business", Economy: "Economy", Markets: "Markets", "Personal Finance": "Personal Finance", Technology: "Technology", Startups: "Startups", AI: "AI", India: "India", World: "World", US: "US", Health: "Health", Science: "Science", Sports: "Sports", Cricket: "Cricket", Entertainment: "Entertainment" };
+  const known = new Set(interests.map(([key]) => key as string));
+  const mapped = aliases[tag] || tag;
+  return known.has(mapped) ? mapped : null;
+}
+
+function StoryArc({ story, stories, initialAsk = false, followedTopics, onToggleTopic, onSelect, onClose, onShare, onListen }: { story: Story; stories: Story[]; initialAsk?: boolean; followedTopics: string[]; onToggleTopic: (topic: string) => void; onSelect: (story: Story) => void; onClose: () => void; onShare: (story: Story) => void | Promise<void>; onListen: (story: Story) => void }) {
   const dismiss = useModalBack(onClose);
   const dialogRef = useDialogFocus();
   const askRef = useRef<HTMLInputElement | null>(null);
@@ -524,6 +565,7 @@ function StoryArc({ story, stories, initialAsk = false, onSelect, onClose, onSha
             {answer && <div className={`ask-answer ${answer.matched ? "" : "unmatched"}`} role="status"><strong>{answer.matched ? "Quoted from the sources" : "Not in the extracted excerpt"}</strong><p>{answer.answer}</p>{answer.sources.length > 0 && <small>{answer.sources.map((source, sourceIndex) => <span key={source.label}>{sourceIndex > 0 ? " · " : ""}<a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a></span>)}</small>}</div>}
           </div>
           {showContext && <div className="from-article"><span><Sparkles size={13} /> FROM THE ARTICLE</span><p>{showContext}</p><small>Publisher excerpt extracted from the article page ({contextMethod}) · <a href={story.sourceUrl} target="_blank" rel="noreferrer">open original <ArrowUpRight size={12} /></a></small></div>}
+          {(() => { const topics = Array.from(new Set(story.tags.map(interestForTag).filter((topic): topic is string => Boolean(topic)))); if (!topics.length) return null; return <div className="follow-block"><span>FOLLOW TOPICS</span><div className="follow-pills">{topics.map((topic) => { const followed = followedTopics.includes(topic); return <button key={topic} type="button" className={followed ? "followed" : ""} onClick={() => onToggleTopic(topic)} aria-pressed={followed}>{followed ? <Check size={12} /> : <Plus size={12} />}{topic}</button>; })}</div><small>Followed topics shape your For You feed and Daily 7.</small></div>; })()}
           <div className="coverage-block"><span>COVERAGE</span>{related.length ? <ul className="related-list">{related.map((item, itemIndex) => <li key={`${item.sourceUrl}-${itemIndex}`}><Link onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0], properties: { placement: "coverage" } })} href={`/reader?url=${encodeURIComponent(item.sourceUrl)}&title=${encodeURIComponent(item.title)}&source=${encodeURIComponent(item.source)}`}>{item.title}<ArrowUpRight size={13} /></Link><small>{item.source}{item.age ? ` · ${item.age}` : ""}</small></li>)}</ul> : <p>{story.source} is the attributed publisher for the information currently available.</p>}</div>
         </section>
       </div>
@@ -537,21 +579,76 @@ function StoryArc({ story, stories, initialAsk = false, onSelect, onClose, onSha
   </div>;
 }
 
-function ShareSheet({ story, profile, onClose, onSaveProfile, onShare }: { story: Story; profile: PersonalProfile; onClose: () => void; onSaveProfile: (profile: PersonalProfile) => void; onShare: (story: Story) => Promise<void> }) {
+function BiteMode({ stories, savedIds, onClose, onSave, onShare, onOpenStory }: { stories: Story[]; savedIds: number[]; onClose: () => void; onSave: (story: Story) => void; onShare: (story: Story) => void; onOpenStory: (story: Story) => void }) {
+  const dismiss = useModalBack(onClose);
+  const dialogRef = useDialogFocus();
+  const [index, setIndex] = useState(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const list = stories.length ? stories : [];
+  const story = list[Math.min(index, list.length - 1)];
+  const goNext = () => setIndex((value) => Math.min(list.length - 1, value + 1));
+  const goPrev = () => { if (index > 0) setIndex(index - 1); else dismiss(); };
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") dismiss();
+      else if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); setIndex((value) => Math.min(list.length - 1, value + 1)); }
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); if (index > 0) setIndex(index - 1); else dismiss(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dismiss, index, list.length]);
+  const onTouchStart = (event: React.TouchEvent<HTMLElement>) => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; };
+  const onTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
+    const start = touchStart.current; touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x; const dy = touch.clientY - start.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 56) return;
+    if (Math.abs(dy) >= Math.abs(dx)) { if (dy < 0) goNext(); else goPrev(); }
+    else if (dx < 0) goNext(); else goPrev();
+  };
+  if (!story) return null;
+  const saved = savedIds.includes(story.id);
+  return <div className="story-arc-backdrop bite-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
+    <aside ref={dialogRef} tabIndex={-1} onKeyDown={trapDialogFocus} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="bite-mode" role="dialog" aria-modal="true" aria-label="Bite mode" style={{ "--cat": categoryColor(story) } as CSSProperties}>
+      <div className="arc-progress"><span style={{ width: `${((index + 1) / list.length) * 100}%` }} /></div>
+      <header><span className="eyebrow-pill cat-pill"><CategoryGlyph category={story.category} size={13} /> BITE MODE · {storyCategoryLabel(story).toUpperCase()}</span><div className="arc-nav"><span>{index + 1} / {list.length}</span><button className="arc-close" onClick={dismiss} aria-label="Close bite mode"><X size={18} /></button></div></header>
+      <div className="bite-body">
+        <div className="bite-hero"><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /></div>
+        <div className="bite-copy">
+          <div className="consumer-meta"><span>{story.source}{story.sourceTier === 3 ? <b className="official-tag">OFFICIAL</b> : null}</span><i className="meta-sep" /><span className="meta-time"><Clock size={12} /> {story.age}</span></div>
+          <h2>{story.title}</h2>
+          <span className="excerpt-label">Publisher excerpt</span>
+          <p>{story.summary}</p>
+          <div className="bite-actions">
+            <button className="primary-action" onClick={() => onOpenStory(story)}>Read more & ask <Sparkles size={14} /></button>
+            <button onClick={() => onSave(story)}>{saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} {saved ? "Saved" : "Save"}</button>
+            <button onClick={() => onShare(story)}><Share2 size={15} /> Share</button>
+          </div>
+        </div>
+      </div>
+      <footer><button type="button" onClick={goPrev} disabled={index === 0}><ChevronLeft size={16} /> Previous</button><span>Swipe up / left for the next story</span><button type="button" onClick={goNext} disabled={index >= list.length - 1}>Next <ChevronRight size={16} /></button></footer>
+    </aside>
+  </div>;
+}
+
+function ShareSheet({ story, profile, recapStories, onClose, onSaveProfile, onShare, onShareRecap }: { story: Story; profile: PersonalProfile; recapStories?: Story[]; onClose: () => void; onSaveProfile: (profile: PersonalProfile) => void; onShare: (story: Story) => Promise<void>; onShareRecap?: (stories: Story[]) => Promise<void> }) {
   const dismiss = useModalBack(onClose);
   const dialogRef = useDialogFocus();
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
   const [sharing, setSharing] = useState(false);
+  const isRecap = Boolean(recapStories && recapStories.length >= 3);
   useEffect(() => {
     let active = true;
     let objectUrl = "";
-    setPreview("");
-    createShareImage(story, profile)
+    setPreview(""); setError("");
+    const render = isRecap && recapStories ? createRecapImage(recapStories.slice(0, 3), profile) : createShareImage(story, profile);
+    render
       .then((blob) => { if (!active) return; objectUrl = URL.createObjectURL(blob); setPreview(objectUrl); })
       .catch(() => { if (active) setError("Could not generate the share image."); });
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [story, profile]);
+  }, [story, profile, isRecap, recapStories]);
   useEffect(() => {
     const closeOnEscape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") dismiss(); };
     window.addEventListener("keydown", closeOnEscape);
@@ -559,29 +656,35 @@ function ShareSheet({ story, profile, onClose, onSaveProfile, onShare }: { story
   }, [dismiss]);
   const shareNow = async () => {
     setSharing(true);
-    try { await onShare(story); dismiss(); } finally { setSharing(false); }
+    try { if (isRecap && recapStories && onShareRecap) await onShareRecap(recapStories); else await onShare(story); dismiss(); } finally { setSharing(false); }
+  };
+  const changeTheme = (themeId: PersonalProfile["shareTheme"]) => {
+    if ((profile.shareTheme || "midnight") === themeId) return;
+    onSaveProfile({ ...profile, shareTheme: themeId });
+    productEvent("share_theme_changed", { properties: { theme: themeId, recap: isRecap } });
   };
   return <div className="story-arc-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
     <aside ref={dialogRef} tabIndex={-1} onKeyDown={trapDialogFocus} className="share-sheet" role="dialog" aria-modal="true" aria-label="Share story image">
       <button className="arc-close" onClick={dismiss} aria-label="Close share preview"><X size={18} /></button>
-      <span className="eyebrow-plain">SHARE IMAGE</span>
-      <h2>Make it yours.</h2>
-      <p>Preview your card before sharing. Your name and role sit in the faded bottom band; the story keeps the top 80%.</p>
+      <span className="eyebrow-plain">{isRecap ? "TOP 3 RECAP IMAGE" : "SHARE IMAGE"}</span>
+      <h2>{isRecap ? "Share today’s Top 3." : "Make it yours."}</h2>
+      <p>{isRecap ? "A 1080×1350 recap card with today’s three lead stories and your name in the faded identity band." : "Preview your card before sharing. Your name and role sit in the faded bottom band; the story keeps the top 80%."}</p>
       <div className="share-preview">
-        {error ? <p className="share-error">{error}</p> : preview ? <img src={preview} alt={`Share card preview for ${story.title}`} /> : <div className="share-preview-loading"><i className="shimmer" /><span>Rendering your card…</span></div>}
+        {error ? <p className="share-error">{error}</p> : preview ? <img src={preview} alt={`Share card preview for ${isRecap ? "today’s Top 3" : story.title}`} /> : <div className="share-preview-loading"><i className="shimmer" /><span>Rendering your card…</span></div>}
       </div>
       <div className="share-theme-picker">
         <span className="eyebrow-plain">CARD THEME</span>
-        <div className="share-theme-buttons">{SHARE_THEMES.map((theme) => <button key={theme.id} type="button" className={(profile.shareTheme || "midnight") === theme.id ? "selected" : ""} onClick={() => onSaveProfile({ ...profile, shareTheme: theme.id })} style={{ background: theme.swatch }} aria-label={`${theme.label} theme`} aria-pressed={(profile.shareTheme || "midnight") === theme.id} title={theme.label}>{((profile.shareTheme || "midnight") === theme.id) && <Check size={14} />}</button>)}</div>
+        <div className="share-theme-buttons">{SHARE_THEMES.map((theme) => <button key={theme.id} type="button" className={(profile.shareTheme || "midnight") === theme.id ? "selected" : ""} onClick={() => changeTheme(theme.id)} style={{ background: theme.swatch }} aria-label={`${theme.label} theme`} aria-pressed={(profile.shareTheme || "midnight") === theme.id} title={theme.label}>{((profile.shareTheme || "midnight") === theme.id) && <Check size={14} />}</button>)}</div>
         <small>{SHARE_THEMES.find((theme) => theme.id === (profile.shareTheme || "midnight"))?.blurb}</small>
       </div>
       <div className="share-actions">
-        <button className="primary-action" onClick={() => void shareNow()} disabled={sharing || !preview}><Share2 size={15} /> {sharing ? "Opening share sheet…" : "Share image"}</button>
-        {preview && <a href={preview} download={`intelflow-${story.id}.png`}><Download size={15} /> Save PNG</a>}
+        <button className="primary-action" onClick={() => void shareNow()} disabled={sharing || !preview}><Share2 size={15} /> {sharing ? "Opening share sheet…" : isRecap ? "Share Top 3" : "Share image"}</button>
+        {preview && <a href={preview} download={isRecap ? "intelflow-top3.png" : `intelflow-${story.id}.png`}><Download size={15} /> Save PNG</a>}
       </div>
     </aside>
   </div>;
 }
+
 
 export function PersonalDetails({ profile, onClose, onSave, onGoogleLogin, onSignOut, onDelete }: { profile: PersonalProfile; onClose: () => void; onSave: (profile: PersonalProfile) => void; onGoogleLogin: () => void; onSignOut: () => void; onDelete: () => void }) {
   const [draft, setDraft] = useState<PersonalProfile>({ ...profile, shareTheme: profile.shareTheme || "midnight" });

@@ -103,6 +103,7 @@ Last updated: 2026-12-24
 - [x] T83 Crash & error observability — client reporter (global/boundary/feed), `/api/client-errors`, D1 `client_errors` migration, worker catch, opt-out toggle, privacy + Data Safety + `docs/observability-and-crash-reporting.md`.
 - [x] T84 Calm retention mechanics — reading streak + read-today stats in Daily 7/Personalize and `docs/engagement-and-retention.md`.
 - [x] T85 Monetization timing + payment architecture documented (`docs/monetization-plan.md`): free launch, Play Billing/Razorpay later after demand gate.
+- [x] T86 Engagement features — Bite mode swipe deck, inline Read more, follow-topic pills in Quick read, lighter read card, Top 3 recap share card, push notifications client/opt-out, share events; docs updated in `docs/engagement-and-retention.md`.
 
 ## Android / Play Store launch (packaging can start week of 28 Dec; production gated on T60–T72; see `docs/android-launch-plan.md`)
 
@@ -115,7 +116,7 @@ Last updated: 2026-12-24
 - [x] T56 Create Play listing assets (512 icon, 1024×500 feature graphic, 6 phone screenshots in `store/`).
 - [ ] T57 Device test matrix (Android 10/13/15): sign-in, upload, share, offline, back,/share deep link.
 - [ ] T58 Upload to internal/closed testing; hold production until push notifications ship (T59).
-- [ ] T59 Add daily-briefing push notifications (Web Push/FCM + VAPID, D1 subscriptions, Worker scheduled handler).
+- [x] T59 Add daily-briefing push notifications (Web Push + VAPID via @block65/webcrypto-web-push, D1 `push_subscriptions`, `/api/notifications/config|subscribe`, SW push/click handlers, Worker `scheduled` cron; activate with VAPID secrets + migration 0003).
 
 ## Deferred / product decisions
 

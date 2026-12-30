@@ -87,3 +87,27 @@ export const clientErrors = sqliteTable("client_errors", {
   index("client_errors_fingerprint_idx").on(table.fingerprint, table.occurredAt),
   index("client_errors_source_idx").on(table.source, table.occurredAt),
 ]);
+
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  endpoint: text("endpoint").notNull().unique(),
+  userId: text("user_id"),
+  anonymousId: text("anonymous_id"),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  platform: text("platform").notNull().default("web"),
+  tzOffsetMinutes: integer("tz_offset_minutes").notNull().default(330),
+  daily: integer("daily").notNull().default(1),
+  topics: integer("topics").notNull().default(1),
+  breaking: integer("breaking").notNull().default(1),
+  streak: integer("streak").notNull().default(0),
+  dailyTime: text("daily_time").notNull().default("07:30"),
+  quietStart: text("quiet_start").notNull().default("22:00"),
+  quietEnd: text("quiet_end").notNull().default("07:00"),
+  lastDailyDate: text("last_daily_date").notNull().default(""),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (table) => [
+  index("push_subs_user_idx").on(table.userId),
+  index("push_subs_daily_idx").on(table.daily, table.updatedAt),
+]);

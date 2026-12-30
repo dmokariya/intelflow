@@ -32,7 +32,16 @@
 - Grounded Ask IntelFlow for “I want to know more” moments without hallucination.
 - Headlines / Top 20 digest for a finite, completable session.
 
-## Next engagement roadmap (ordered by impact/effort)
+## Status 2026-12-30 — all six roadmap items implemented
+
+1. Push notifications scaffolded and ready (T59) — enable with VAPID secrets + migration 0003.
+2. Bite mode swipe deck shipped (feed toolbar).
+3. Inline Read more shipped.
+4. Follow-topic pills shipped in Quick read.
+5. Share loops shipped: Top 3 recap card, theme analytics, WhatsApp caption.
+6. Lighter read card shipped on Headlines; Daily 7 light slot retained.
+
+## Original roadmap (for reference)
 
 1. **Push notifications (T59):** daily 7am IST Daily 7 digest, breaking/official regulator alerts, quiet hours; deep link into Daily 7; permission requested in context after first completed Daily 7.
 2. **Feed swipe mode (optional):** toggle “Bite mode” that presents one story per screen, vertical swipe, 60-word excerpt, swipe up for next; keep Quick read available. Gate behind user setting, disabled by default.

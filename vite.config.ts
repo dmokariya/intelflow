@@ -31,6 +31,9 @@ const localBindingConfig = {
       ]
     : [],
   r2_buckets: [],
+  triggers: {
+    crons: ["*/15 * * * *"],
+  },
 };
 
 export default defineConfig(async () => {

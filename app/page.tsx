@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Check, Compass, ListOrdered, LogIn, Mo
 import { Brand, ConsumerHub, PersonalDetails } from "./consumer-components";
 import { SpotArt } from "./brand-art";
 import { reportClientError } from "../lib/error-reporting";
-import { createShareImage } from "../lib/share-card";
+import { createRecapImage, createShareImage } from "../lib/share-card";
 import {
   defaultPersonalProfile,
   emptyFeedPreferences,
@@ -385,6 +385,25 @@ export default function Home() {
     }
   }
 
+  async function shareRecap(stories: Story[]) {
+    if (!personalProfile.name) { setPersonalOpen(true); return; }
+    productEvent("share_started", { properties: { kind: "recap" } });
+    try {
+      const image = await createRecapImage(stories.slice(0, 3), personalProfile);
+      const file = new File([image], "intelflow-top3.png", { type: "image/png" });
+      const text = `Today’s Top 3 from IntelFlow:\n\n${stories.slice(0, 3).map((story, index) => `${index + 1}. ${story.title} · ${story.source}\n${story.sourceUrl}`).join("\n\n")}`;
+      if (typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "IntelFlow — Today’s Top 3", text });
+        productEvent("share_completed", { properties: { kind: "recap" } });
+        return;
+      }
+      const link = document.createElement("a"); link.href = URL.createObjectURL(image); link.download = "intelflow-top3.png"; link.click(); window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      productEvent("share_downloaded", { properties: { kind: "recap" } });
+    } catch {
+      window.alert("The recap image could not be created. Please try again.");
+    }
+  }
+
   function openGoogleLogin() { window.google?.accounts.id.prompt(); }
   function savePersonalProfile(next: PersonalProfile) { setPersonalProfile(next); storage.set("intelflow:personal-profile", next); if(next.googleSub)void fetch("/api/account",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...next,interests:selected})}).then((response)=>{if(!response.ok)window.alert("Your profile was saved on this device, but the account copy could not be updated. The photo may be too large.");}).catch(()=>undefined); productEvent("profile_updated"); }
   async function signOut(){await fetch("/api/auth/google",{method:"DELETE"});setPersonalProfile(defaultPersonalProfile);storage.set("intelflow:personal-profile",defaultPersonalProfile);setBookmarks([]);setSavedSnapshots([]);storage.set("intelflow:bookmarks",[]);storage.set("intelflow:saved-stories",[]);productEvent("signed_out");setPersonalOpen(false);}
@@ -581,6 +600,7 @@ export default function Home() {
         onChangeDensity={setDensity}
         onUpdateTopicWeight={updateTopicWeight}
         readTodayCount={readingStreak.lastDate === new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()) ? readingStreak.todayIds.length : 0}
+        onShareRecap={shareRecap}
         readingStreakCount={[new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()), new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - 86_400_000))].includes(readingStreak.lastDate) ? readingStreak.count : 0}
       />
 

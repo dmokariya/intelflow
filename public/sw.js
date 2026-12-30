@@ -1,5 +1,5 @@
 /* IntelFlow service worker: offline shell and last-good briefing cache. */
-const VERSION = "intelflow-v1";
+const VERSION = "intelflow-v2";
 const SHELL_CACHE = `${VERSION}-shell`;
 const FEED_CACHE = `${VERSION}-feed`;
 const SHELL_ASSETS = [
@@ -107,4 +107,35 @@ self.addEventListener("fetch", (event) => {
       })
     );
   }
+});
+
+/* Web Push: daily briefing notifications and click-to-open. */
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
+  const title = payload.title || "IntelFlow";
+  const options = {
+    body: payload.body || "Your Daily 7 is ready.",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-96.png",
+    tag: payload.tag || "intelflow-daily",
+    data: { url: payload.url || "/" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil((async () => {
+    const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (clients.openWindow) await clients.openWindow(target);
+  })());
 });

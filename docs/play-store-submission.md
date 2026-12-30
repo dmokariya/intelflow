@@ -141,6 +141,7 @@ The Worker serves it with `application/json`. Verification fails if the fingerpr
      - App activity: story views, saves, shares, searches/modes — analytics and personalization (only after analytics consent)
      - Device or other IDs: random anonymous ID and Google Analytics client ID when analytics is allowed
      - Approximate location: inferred by Google Analytics from IP when analytics is allowed (declare as optional analytics collection)
+     - Push subscription data (endpoint and encryption keys), timezone offset, daily briefing time and quiet-hours preferences — only if the user enables device notifications; used solely to deliver Daily 7 notifications and deleted when disabled.
      - App info and performance: **Crash logs and diagnostics** — error message, stack trace, page path (no query strings), release, platform, app/browser version, anonymous/session IDs. On by default with opt-out in Personalize → “Anonymous crash reports”; retained up to 90 days. See `docs/observability-and-crash-reporting.md`.
    - **Not collected**: precise location, financial info, health/fitness, messages, contacts, calendar, browsing history of other apps
    - **Security**: data encrypted in transit (HTTPS/TLS); users can request deletion in-app and at `/delete-account`; crash reports never include query strings, cookies, story text or emails (emails in error text are redacted)
@@ -163,11 +164,26 @@ The Worker serves it with `application/json`. Verification fails if the fingerpr
    - Back gesture closes modals and returns from reader handoff
    - Safe areas on gesture nav/cutouts, dark/light theme, offline state, share image saved to gallery
 
-## 5. Deferred for a later update
+## 5. Push notifications setup (T59 — code shipped, requires owner secrets)
 
-- **T59 push notifications**: notification preferences UI already saves locally in Personalize; connect to Web Push/FCM + D1 subscriptions + Worker scheduled send before enabling alerts.
+1. Apply migrations: `npx wrangler d1 migrations apply intelflow-shares --remote`
+2. Generate VAPID keys: `node scripts/generate-vapid-keys.mjs` (do not commit the private key).
+3. Store secrets:
+   ```bash
+   npx wrangler secret put VAPID_SERVER_PUBLIC_KEY
+   npx wrangler secret put VAPID_SERVER_PRIVATE_KEY
+   npx wrangler secret put VAPID_SUBJECT   # mailto:hello@swarnimcapital.com
+   ```
+4. Deploy (`npm run build && npx wrangler deploy --config dist/server/wrangler.json`). The Worker now exports a `scheduled` handler with cron `*/15 * * * *` (see `vite.config.ts`); verify the generated `dist/server/wrangler.json` contains the trigger.
+5. On a phone/Chrome: Personalize → Device notifications → Enable; allow permission; confirm `/api/notifications/config` shows `configured: true` and the row appears in D1 `push_subscriptions`.
+6. At the chosen local `Daily briefing time` (default 07:30), the cron sends the top 3 headlines; plays inside Chrome/TWA. Test by temporarily setting `dailyTime` to the next 15-minute window.
+7. Android TWA uses the same Web Push via Chrome — no FCM project required. If moving to Capacitor later, add native FCM and keep this as fallback.
+
+## 6. Deferred for a later update
+
+- Optional grounded AI agent (requires claim-level citations, AI label, rate limits and paid budget).
+- Play Billing / supporter plan (see `docs/monetization-plan.md`).
 - Play Billing / supporter plan (no paid features in v1).
-- Optional grounded AI agent (only with claim-level citations, explicit AI label and rate limits).
 - Weekly feed rubric review (T72) after production launch.
 
 ## 6. Known Play policy guardrails

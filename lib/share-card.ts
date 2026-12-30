@@ -206,3 +206,98 @@ export async function createShareImage(story: Story, profile: PersonalProfile) {
 
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image creation failed")), "image/png"));
 }
+
+export async function createRecapImage(stories: Story[], profile: PersonalProfile) {
+  const picked = stories.slice(0, 3);
+  const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1350;
+  const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas unavailable");
+  const width = 1080; const height = 1350; const margin = 72; const contentWidth = width - margin * 2;
+  const themeId: ShareTheme = SHARE_THEMES.some((item) => item.id === profile.shareTheme) ? (profile.shareTheme as ShareTheme) : "midnight";
+  const palette = PALETTES[themeId];
+  const { bg, bg2: bgAlt, text, accent, muted, mark, textRgb, accentRgb, bandRgb } = palette;
+  const serif = 'Georgia, "Iowan Old Style", "Times New Roman", serif';
+  const sans = "Arial, Helvetica, sans-serif";
+  const wrap = (value: string, maxWidth: number, maxLines: number) => {
+    const clean = (value || "").replace(/\s+/g, " ").trim();
+    const lines: string[] = []; let line = "";
+    clean.split(" ").forEach((word) => {
+      const candidate = line ? `${line} ${word}` : word;
+      if (context.measureText(candidate).width <= maxWidth || !line) line = candidate;
+      else { lines.push(line); line = word; }
+    });
+    if (line) lines.push(line);
+    const visible = lines.slice(0, maxLines);
+    if (lines.length > maxLines && visible.length) {
+      let last = visible[visible.length - 1];
+      while (last.length && context.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
+      visible[visible.length - 1] = `${last.trimEnd()}…`;
+    }
+    return visible;
+  };
+  const backdrop = context.createLinearGradient(0, 0, 0, height);
+  backdrop.addColorStop(0, bg); backdrop.addColorStop(1, bgAlt);
+  context.fillStyle = backdrop; context.fillRect(0, 0, width, height);
+  context.strokeStyle = `rgba(${accentRgb}, 0.12)`; context.lineWidth = 2;
+  for (let ring = 0; ring < 4; ring += 1) { context.beginPath(); context.arc(width - 20, -10, 190 + ring * 74, 0, Math.PI * 2); context.stroke(); }
+  const bandTop = 1080;
+  const fade = context.createLinearGradient(0, 1000, 0, bandTop);
+  fade.addColorStop(0, `rgba(${bandRgb}, 0)`); fade.addColorStop(1, `rgba(${bandRgb}, 0.9)`);
+  context.fillStyle = fade; context.fillRect(0, 1000, width, bandTop - 1000);
+  context.fillStyle = `rgba(${bandRgb}, 0.78)`; context.fillRect(0, bandTop, width, height - bandTop);
+  context.strokeStyle = `rgba(${accentRgb}, 0.42)`; context.lineWidth = 2;
+  context.beginPath(); context.moveTo(margin, bandTop); context.lineTo(width - margin, bandTop); context.stroke();
+
+  // Brand + heading
+  context.fillStyle = accent; context.beginPath(); context.roundRect(margin, 64, 48, 48, 13); context.fill();
+  context.fillStyle = mark; context.beginPath(); context.roundRect(margin + 12, 77, 7, 22, 3); context.fill();
+  context.beginPath(); context.moveTo(margin + 26, 77); context.lineTo(margin + 38, 77); context.lineTo(margin + 26, 99); context.closePath(); context.fill();
+  context.fillStyle = text; context.font = `800 31px ${sans}`; context.textAlign = "left"; context.fillText("IntelFlow", margin + 62, 98);
+  context.fillStyle = `rgba(${textRgb}, 0.5)`; context.font = `700 15px ${sans}`; context.textAlign = "right"; context.fillText("TOP 3 RECAP", width - margin, 96); context.textAlign = "left";
+  context.fillStyle = accent; context.font = `800 17px ${sans}`; context.fillText("WHAT MATTERED TODAY", margin, 164);
+  context.fillStyle = text; context.font = `700 44px ${serif}`; context.fillText("Three stories worth your time.", margin, 218);
+
+  // Three numbered headlines
+  let y = 286;
+  picked.forEach((story, index) => {
+    context.fillStyle = accent; context.font = `800 34px ${serif}`; context.fillText(`0${index + 1}`, margin, y + 2);
+    context.fillStyle = text; context.font = `700 34px ${serif}`;
+    const lines = wrap(story.title || "Story", contentWidth - 76, 2);
+    lines.forEach((line, lineIndex) => context.fillText(line, margin + 66, y - lineIndex * -1 * 0 + lineIndex * 40));
+    const afterTitle = y + (lines.length - 1) * 40 + 28;
+    context.fillStyle = muted; context.font = `600 17px ${sans}`;
+    context.fillText(`${(story.source || "").toUpperCase().slice(0, 58)} · ${(story.category || story.tags?.[0] || "").toUpperCase()} · ${story.age || ""}`.trim(), margin + 66, afterTitle);
+    if (index < picked.length - 1) {
+      context.strokeStyle = `rgba(${textRgb}, 0.16)`; context.lineWidth = 1.2;
+      context.beginPath(); context.moveTo(margin, afterTitle + 26); context.lineTo(width - margin, afterTitle + 26); context.stroke();
+    }
+    y = afterTitle + 62;
+  });
+
+  // Identity band
+  const avatarSize = 136; const avatarX = margin; const avatarY = bandTop + (height - bandTop - avatarSize) / 2;
+  const name = (profile.name || "").trim() || "IntelFlow reader";
+  const role = (profile.title || "").trim();
+  const textX = avatarX + avatarSize + 32;
+  let avatarDrawn = false;
+  if (profile.photo) {
+    try {
+      const photo = await imageFrom(profile.photo);
+      context.save(); context.beginPath(); context.roundRect(avatarX, avatarY, avatarSize, avatarSize, 30); context.clip();
+      const scale = Math.max(avatarSize / photo.width, avatarSize / photo.height);
+      context.drawImage(photo, avatarX + (avatarSize - photo.width * scale) / 2, avatarY + (avatarSize - photo.height * scale) / 2, photo.width * scale, photo.height * scale);
+      context.restore(); avatarDrawn = true;
+    } catch { avatarDrawn = false; }
+  }
+  if (!avatarDrawn) {
+    context.fillStyle = accent; context.beginPath(); context.roundRect(avatarX, avatarY, avatarSize, avatarSize, 30); context.fill();
+    context.fillStyle = mark; context.font = `800 58px ${sans}`; context.textAlign = "center";
+    context.fillText(name.slice(0, 1).toUpperCase(), avatarX + avatarSize / 2, avatarY + avatarSize / 2 + 20); context.textAlign = "left";
+  }
+  context.fillStyle = accent; context.font = `800 15px ${sans}`; context.fillText("CURATED BY", textX, bandTop + 66);
+  context.fillStyle = text; context.font = `800 38px ${sans}`; context.fillText(name.slice(0, 26), textX, bandTop + 114);
+  if (role) { context.fillStyle = `rgba(${textRgb}, 0.68)`; context.font = `600 24px ${sans}`; context.fillText(role.slice(0, 34), textX, bandTop + 154); }
+  context.fillStyle = `rgba(${accentRgb}, 0.82)`; context.font = `800 14px ${sans}`; context.fillText("SHARED VIA INTELFLOW", margin, 1330);
+  context.textAlign = "right"; context.fillStyle = `rgba(${textRgb}, 0.45)`; context.font = `600 14px ${sans}`; context.fillText("intelflow.in", width - margin, 1330); context.textAlign = "left";
+
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image creation failed")), "image/png"));
+}

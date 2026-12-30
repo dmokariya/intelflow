@@ -4,7 +4,7 @@ import { clientIp, rateLimit } from "../../../lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 // Keep these names and the properties.platform field stable: the Android app uses the same contract.
-const allowed = new Set(["session_started","signed_in","story_viewed","story_saved","story_unsaved","storyarc_opened","source_opened","share_started","share_completed","share_downloaded","feed_refreshed","feed_mode_changed","story_feedback","interests_updated","topic_opened","scroll_feedback","profile_updated","signed_out","account_deleted"]);
+const allowed = new Set(["session_started","signed_in","story_viewed","story_saved","story_unsaved","storyarc_opened","source_opened","share_started","share_completed","share_downloaded","share_preview_opened","share_theme_changed","feed_refreshed","feed_mode_changed","story_feedback","interests_updated","topic_opened","scroll_feedback","profile_updated","signed_out","account_deleted","bite_mode_opened","topic_followed","notification_enabled","notification_disabled"]);
 export async function POST(request: Request) {
   const limit = await rateLimit(`events:${clientIp(request)}`, 120, 60);
   if (!limit.allowed) return Response.json({ error: "Too many events." }, { status: 429 });

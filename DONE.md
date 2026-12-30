@@ -377,6 +377,32 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
   what to copy/avoid, roadmap).
 - Added `tests/error-reporting.test.mjs`.
 
+### 2026-12-30 — engagement roadmap items (1–6) and push notifications
+
+- **Push notifications (T59):** `@block65/webcrypto-web-push` (MIT, Workers
+  compatible) in `lib/push.ts`; D1 `push_subscriptions` migration
+  `0003_push_subscriptions.sql`; `/api/notifications/config` and
+  `/api/notifications/subscribe` (upsert/delete, validation, rate limit);
+  client `lib/push-client.ts`; service worker `push` + `notificationclick`;
+  Worker `scheduled` cron `*/15 * * * *` sends Daily 7 at each user's local
+  time respecting quiet hours; server removes expired (404/410) subscriptions;
+  Personalize push enable/disable + daily briefing time + quiet hours; VAPID
+  generator `scripts/generate-vapid-keys.mjs`. Requires VAPID secrets,
+  migration 0003 and deploy to activate (documented in
+  `docs/play-store-submission.md`).
+- **Bite mode:** full-screen swipe deck (`BiteMode`) with vertical/horizontal
+  swipe, keyboard, progress, Read more & ask, save, share; opened from feed.
+- **Inline Read more:** cards expand full publisher excerpt in-place.
+- **Follow topics:** Quick read follow pills mapped to interest tags; updates
+  For You weights/Daily 7 and emits `topic_followed`.
+- **Share loops:** Top 3 recap share card (`createRecapImage`, `ShareSheet`
+  recap mode) on Headlines, share preview/theme events, event allow-list
+  extended; WhatsApp-ready recap caption with links.
+- **A lighter read:** Headlines surfaces one lighter/positive sourced story
+  after Top 20 when available (no AI rewriting).
+- Privacy policy “Notifications” section; Data Safety privacy updated; push
+  deployment runbook in play submission doc.
+
 ### Verification
 
 ```bash
