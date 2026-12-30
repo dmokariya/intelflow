@@ -31,7 +31,7 @@ test("normalises duplicated SEBI origin and parses comma dates", async () => {
 });
 
 test("legal pages and reader declare their own canonical URL", async () => {
-  for (const page of ["privacy", "terms", "disclosure", "contact"]) {
+  for (const page of ["privacy", "terms", "disclosure", "cookies", "contact"]) {
     const source = await read(`app/${page}/page.tsx`);
     assert.match(source, new RegExp(`canonical: "/${page}"`));
   }

@@ -403,6 +403,27 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
 - Privacy policy “Notifications” section; Data Safety privacy updated; push
   deployment runbook in play submission doc.
 
+### 2026-12-30 — legal, terms and privacy completion
+
+- Rewrote `privacy` (device storage, accounts, analytics/consent, product
+  events, Ask IntelFlow/extraction, notifications, diagnostics/90-day
+  retention, cookies, processors, retention/deletion, rights, Android,
+  children, security) effective 30 December 2026.
+- Rewrote `terms` (service, acceptable use, no advice, profiles/share images,
+  hosted links, notifications/diagnostics, future paid plans, age 13,
+  third-party links, accuracy, copyright/complaints, liability, governing law);
+  removed stale ARN/EUIN distributor language.
+- Refreshed `disclosure` (sources, extractive excerpts, Ask, clustering,
+  images, corrections, no paid AI rewriting) and `contact` (grievance,
+  acknowledgement/resolution targets, legal links).
+- Added `/cookies` page (necessary storage, consent-gated GA/GTM, push
+  subscription, third-party sites, clearing data).
+- Legal footer now links Privacy, Terms, Disclosure, Cookies, Contact, Delete
+  account; date updated to 30 December 2026; sitemap includes `/cookies`;
+  Personalize has a visible “Legal & privacy” card with all six links.
+- Play Store submission doc now lists every legal URL including Terms of
+  Service URL for App content, Cookie notice, Disclosure and Grievance page.
+
 ### Verification
 
 ```bash

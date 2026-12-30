@@ -12,9 +12,13 @@ Status: **web/PWA ready and listing assets generated; Android AAB build, signing
 | Category | News & Magazines |
 | Price | Free (no in-app purchases in v1) |
 | Website | https://intelflow.in |
-| Privacy policy | https://intelflow.in/privacy |
+| Privacy policy URL | https://intelflow.in/privacy |
+| Terms of Service URL (App content) | https://intelflow.in/terms |
 | Account deletion URL | https://intelflow.in/delete-account |
-| Support / contact | https://intelflow.in/contact · hello@swarnimcapital.com |
+| Cookie & local storage notice | https://intelflow.in/cookies |
+| News & summary disclosure | https://intelflow.in/disclosure |
+| Support / grievance | https://intelflow.in/contact · hello@swarnimcapital.com |
+| Legal docs effective date | 30 December 2026 |
 | Content rating | News / reference, no objectionable content; complete IARC questionnaire |
 | Ads | No ads, no advertising ID |
 | Target audience | 13+ (not designed for children) |
@@ -127,7 +131,10 @@ The Worker serves it with `application/json`. Verification fails if the fingerpr
 1. **Create app**: name, default language `en-IN`, app (not game), free, declare no ads, category News & Magazines.
 2. **App content**:
    - Privacy policy URL: `https://intelflow.in/privacy`
+   - Terms of Service URL: `https://intelflow.in/terms`
    - Data deletion URL: `https://intelflow.in/delete-account` (in-app path: Personal details → Delete account)
+   - Cookie/local storage notice: `https://intelflow.in/cookies` (linked from in-app Personalize → Legal & privacy)
+   - Editorial disclosure: `https://intelflow.in/disclosure` · support/grievance: `https://intelflow.in/contact`
    - Ads: **No ads**
    - Content rating: complete IARC; News/Reference, no user-to-user content or objectionable material
    - Target audience: 13+; not designed for children

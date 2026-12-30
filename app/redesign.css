@@ -1074,3 +1074,9 @@ html[data-theme="dark"] .bite-button { color: var(--if-primary); background: var
   .push-button { width: 100%; }
   .edit-interests, .bite-button { align-self: flex-start; }
 }
+
+/* Legal & privacy links card. */
+.legal-card-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.legal-card-links a { min-height: 42px; padding: 9px 11px; display: flex; align-items: center; color: var(--if-ink); border: 1px solid var(--if-line); border-radius: 10px; background: var(--if-bg); font-size: 11px; font-weight: 750; text-decoration: none; }
+.legal-card-links a:hover { color: var(--if-primary); border-color: var(--if-primary); }
+@media (max-width: 700px) { .legal-card-links { grid-template-columns: 1fr; } }

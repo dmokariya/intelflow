@@ -345,6 +345,12 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
         <div className="quiet-hours"><label>Daily briefing time<input type="time" value={notificationPrefs.dailyTime} onChange={(event) => updateNotificationPrefs({ dailyTime: event.target.value })} /></label><label>Quiet starts<input type="time" value={notificationPrefs.start} onChange={(event) => updateNotificationPrefs({ start: event.target.value })} /></label><label>Quiet ends<input type="time" value={notificationPrefs.end} onChange={(event) => updateNotificationPrefs({ end: event.target.value })} /></label></div>
         <p className="settings-note">Preferences are saved on this device and synced when device notifications are enabled. Push delivery requires the VAPID secrets and cron trigger documented in `docs/observability-and-crash-reporting.md`; notifications also work inside the Android TWA.</p>
       </section>
+      <section className="personalize-card legal-card">
+        <span className="eyebrow-plain">LEGAL & PRIVACY</span>
+        <h2>Know what you agree to.</h2>
+        <p className="settings-note">Plain-language policies for IntelFlow web and Android, effective 30 December 2026.</p>
+        <div className="legal-card-links"><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms of use</Link><Link href="/disclosure">News &amp; summary disclosure</Link><Link href="/cookies">Cookie &amp; local storage</Link><Link href="/delete-account">Delete account</Link><Link href="/contact">Support &amp; grievance</Link></div>
+      </section>
     </div>
     <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
     {overlays}
