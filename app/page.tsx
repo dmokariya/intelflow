@@ -1,16 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Compass, LogIn, Moon, Newspaper, Sparkles, Sun } from "lucide-react";
 import { Brand, ConsumerHub, PersonalDetails } from "./consumer-components";
 import { createShareImage } from "../lib/share-card";
 import {
   defaultPersonalProfile,
   emptyFeedPreferences,
   interests,
+  categoryColor,
   onboardingPersonas,
   productEvent,
+  readingTime,
   storage,
+  storyCategoryLabel,
   trackEvent,
   type AppPage,
   type FeedMood,
@@ -117,7 +122,7 @@ export default function Home() {
 
   function applyServerProfile(serverProfile: PersonalProfile) {
     setPersonalProfile((current) => {
-      const next = { ...serverProfile, title: current.title || serverProfile.title, photo: current.photo || serverProfile.photo };
+      const next = { ...serverProfile, title: current.title || serverProfile.title, photo: current.photo || serverProfile.photo, shareTheme: current.shareTheme || serverProfile.shareTheme || "midnight" };
       storage.set("intelflow:personal-profile", next);
       return next;
     });
@@ -352,8 +357,8 @@ export default function Home() {
     <main className="loading-shell" aria-label="Loading IntelFlow">
       <section className="loading-hero">
         <span>YOUR DAILY SIGNAL</span>
-        <h1>A daily briefing from thirty public feeds</h1>
-        <p>Regulators, business press, world news, science and sport — clustered, attributed and linked back to the publisher.</p>
+        <h1>Your daily briefing, clearly sourced.</h1>
+        <p>India-first policy, markets, technology and culture — clustered, attributed and linked back to the publisher.</p>
         <p className="loading-byline">By Dinesh Mokariya · <a href="https://www.mokariya.com">mokariya.com</a></p>
       </section>
     </main>
@@ -365,74 +370,97 @@ export default function Home() {
     const samples = activePersona
       ? feedStories.filter((story) => (story.sourceRole !== "light" && story.role !== "light") && story.tags.some((tag) => personaTags.includes(tag))).slice(0, 3)
       : [];
+    const step = onboardingStep === "persona" ? 0 : 1;
     return (
       <main className="onboarding-shell">
-        <header className="onboarding-brand"><Brand /></header>
-        {onboardingStep === "persona" ? (
-          <>
-            <section className="onboarding-copy">
-              <span className="eyebrow">YOUR DAILY BRIEF</span>
-              <h1>What should your<br />brief sound like?</h1>
-              <p>Choose a starting point. You will see real live stories from that lane, then pick the topics you care about.</p>
-            </section>
-            <section className="onboarding-personas" aria-label="Choose a briefing persona">
-              {onboardingPersonas.map((persona) => (
-                <button key={persona.id} type="button" className={`persona-card ${onboardingPersona === persona.id ? "selected" : ""}`} onClick={() => choosePersona(persona.id)} aria-pressed={onboardingPersona === persona.id}>
-                  <span>{persona.icon}</span>
-                  <strong>{persona.label}</strong>
-                  <small>{persona.blurb}</small>
-                </button>
-              ))}
-            </section>
-            {onboardingPersona && (
-              <section className="onboarding-samples" aria-label="Live sample stories">
-                <span className="eyebrow">LIVE SAMPLE · {activePersona?.label.toUpperCase()}</span>
-                {feedState === "loading" && !samples.length ? <p className="onboarding-sample-empty">Checking live sources…</p> : samples.length ? (
-                  <div>{samples.map((story) => <article key={story.id}><small>{story.source} · {story.age}</small><strong>{story.title}</strong><p>{story.summary}</p></article>)}</div>
-                ) : <p className="onboarding-sample-empty">No matching live stories right now — you can still continue and edit topics.</p>}
+        <header className="onboarding-brand">
+          <Brand />
+          <div className="onboarding-progress" aria-label={`Step ${step + 1} of 2`}>
+            <span>{step + 1} / 2</span>
+            <div><i className={step >= 0 ? "active" : ""} /><i className={step >= 1 ? "active" : ""} /></div>
+          </div>
+        </header>
+        <div className={`onboarding-layout step-${onboardingStep}`}>
+          {onboardingStep === "persona" ? (
+            <>
+              <section className="onboarding-copy">
+                <span className="eyebrow-pill"><Sparkles size={14} /> YOUR DAILY BRIEF</span>
+                <h1>What should your brief <em>sound like?</em></h1>
+                <p>Choose a starting point. You’ll see real live stories from that lane, then pick the topics you care about. No account needed.</p>
+                <div className="onboarding-points">
+                  <span><i><Check size={12} /></i> 40 verified public sources</span>
+                  <span><i><Check size={12} /></i> Every story attributed and linked</span>
+                  <span><i><Check size={12} /></i> No paid AI rewriting</span>
+                </div>
               </section>
-            )}
-            <footer className="onboarding-footer">
-              <span>{activePersona ? activePersona.label : "Pick a lane"}</span>
-              <div>
-                <button type="button" className="onboarding-skip" onClick={skipOnboarding}>Skip for now</button>
-                <button disabled={!onboardingPersona} onClick={() => setOnboardingStep("topics")}>Choose topics <span>→</span></button>
-              </div>
-            </footer>
-          </>
-        ) : (
-          <>
-            <section className="onboarding-copy">
-              <span className="eyebrow">YOUR DAILY BRIEF</span>
-              <h1>What are you<br />curious about?</h1>
-              <p>Pick what you care about. No account needed; you can change this anytime.</p>
-            </section>
-            <section className="interest-grid" aria-label="Choose your interests">
-              {interests.map(([tag, label, icon]) => {
-                const isSelected = selected.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    className={`interest-card ${isSelected ? "selected" : ""}`}
-                    onClick={() => toggleInterest(tag)}
-                    aria-pressed={isSelected}
-                  >
-                    <span className="interest-icon">{icon}</span>
-                    <span>{label}</span>
-                    <span className="interest-check">{isSelected ? "✓" : "+"}</span>
-                  </button>
-                );
-              })}
-            </section>
-            <footer className="onboarding-footer">
-              <span>{selected.length} selected</span>
-              <div>
-                <button type="button" className="onboarding-skip" onClick={() => setOnboardingStep("persona")}>Back</button>
-                <button disabled={selected.length < 3} onClick={finishOnboarding}>Start my brief <span>→</span></button>
-              </div>
-            </footer>
-          </>
-        )}
+              <section className="onboarding-panel">
+                <div className="onboarding-personas" aria-label="Choose a briefing persona">
+                  {onboardingPersonas.map((persona) => (
+                    <button key={persona.id} type="button" className={`persona-card ${onboardingPersona === persona.id ? "selected" : ""}`} onClick={() => choosePersona(persona.id)} aria-pressed={onboardingPersona === persona.id}>
+                      <span className="persona-icon">{persona.icon}</span>
+                      <strong>{persona.label}</strong>
+                      <small>{persona.blurb}</small>
+                      <i className="persona-mark">{onboardingPersona === persona.id ? <Check size={14} /> : <ArrowRight size={14} />}</i>
+                    </button>
+                  ))}
+                </div>
+                {onboardingPersona && (
+                  <section className="onboarding-samples" aria-label="Live sample stories">
+                    <div className="samples-head"><span className="eyebrow-plain">LIVE SAMPLE · {activePersona?.label.toUpperCase()}</span><small>Real stories from today’s feed</small></div>
+                    {feedState === "loading" && !samples.length ? <p className="onboarding-sample-empty">Checking live sources…</p> : samples.length ? (
+                      <div className="sample-grid">{samples.map((story) => <article key={story.id} style={{ "--cat": categoryColor(story) } as CSSProperties}><img src={story.image} alt={story.title} onError={(event) => { if (!event.currentTarget.src.endsWith("story-placeholder.svg")) event.currentTarget.src = "/brand/story-placeholder.svg"; }} /><div><small>{storyCategoryLabel(story)} · {story.source} · {story.age}</small><strong>{story.title}</strong><p>{story.summary}</p><em>{readingTime(story.summary)}</em></div></article>)}</div>
+                    ) : <p className="onboarding-sample-empty">No matching live stories right now — you can still continue and edit topics.</p>}
+                  </section>
+                )}
+              </section>
+              <footer className="onboarding-footer">
+                <span>{activePersona ? activePersona.label : "Pick a lane to preview live stories"}</span>
+                <div>
+                  <button type="button" className="onboarding-skip" onClick={skipOnboarding}>Skip for now</button>
+                  <button disabled={!onboardingPersona} onClick={() => setOnboardingStep("topics")}>Choose topics <ArrowRight size={15} /></button>
+                </div>
+              </footer>
+            </>
+          ) : (
+            <>
+              <section className="onboarding-copy">
+                <span className="eyebrow-pill"><Sparkles size={14} /> PERSONALISE</span>
+                <h1>What are you <em>curious about?</em></h1>
+                <p>Pick what you care about. No account needed; you can change this anytime.</p>
+                <div className="onboarding-points">
+                  <span><i><Check size={12} /></i> {selected.length} topics selected</span>
+                  <span><i><Check size={12} /></i> Your feed adapts to what you open</span>
+                </div>
+              </section>
+              <section className="onboarding-panel">
+                <div className="interest-grid" aria-label="Choose your interests">
+                  {interests.map(([tag, label, icon]) => {
+                    const isSelected = selected.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        className={`interest-card ${isSelected ? "selected" : ""}`}
+                        onClick={() => toggleInterest(tag)}
+                        aria-pressed={isSelected}
+                      >
+                        <span className="interest-icon">{icon}</span>
+                        <span>{label}</span>
+                        <span className="interest-check">{isSelected ? <Check size={13} /> : "+"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+              <footer className="onboarding-footer">
+                <span>{selected.length} selected · choose at least 3</span>
+                <div>
+                  <button type="button" className="onboarding-skip" onClick={() => setOnboardingStep("persona")}><ArrowLeft size={14} /> Back</button>
+                  <button disabled={selected.length < 3} onClick={finishOnboarding}>Start my brief <ArrowRight size={15} /></button>
+                </div>
+              </footer>
+            </>
+          )}
+        </div>
       </main>
     );
   }
@@ -443,9 +471,9 @@ export default function Home() {
         <Brand />
         <span className="distributor-badge">YOUR DAILY SIGNAL</span>
         <div className="top-actions">
-          <button className="theme-toggle" aria-label={darkMode ? "Use light mode" : "Use dark mode"} aria-pressed={darkMode} onClick={() => setDarkMode((value) => !value)}><span>{darkMode ? "☀" : "☾"}</span></button>
+          <button className="theme-toggle" aria-label={darkMode ? "Use light mode" : "Use dark mode"} aria-pressed={darkMode} onClick={() => setDarkMode((value) => !value)}>{darkMode ? <Sun size={18} /> : <Moon size={18} />}</button>
           <Link className="support-link" href="/contact">Contact</Link>
-          {personalProfile.googleSub ? <button className="avatar-button" aria-label="Open account and site menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>{personalProfile.photo ? <img src={personalProfile.photo} alt="" referrerPolicy="no-referrer" /> : personalProfile.name?.trim().charAt(0).toUpperCase()}</button> : <button className="top-google-login" onClick={openGoogleLogin}><b>G</b><span className="google-label-full">Sign in with Google</span><span className="google-label-short">Sign in</span></button>}
+          {personalProfile.googleSub ? <button className="avatar-button" aria-label="Open account and site menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>{personalProfile.photo ? <img src={personalProfile.photo} alt="" referrerPolicy="no-referrer" /> : personalProfile.name?.trim().charAt(0).toUpperCase() || "IF"}</button> : <button className="top-google-login" onClick={openGoogleLogin}><LogIn size={15} /><span className="google-label-full">Sign in</span><span className="google-label-short">Sign in</span></button>}
         </div>
         {menuOpen && (
           <div className="profile-menu">
@@ -462,15 +490,16 @@ export default function Home() {
       </header>
 
       <nav className="primary-nav" aria-label="Primary navigation">
-        <button className={page === "feed" ? "active" : ""} onClick={() => navigate("feed")}><span>▤</span><b>Feed</b></button>
-        <button className={page === "explore" ? "active" : ""} onClick={() => navigate("explore")}><span>◌</span><b>Explore</b></button>
-        <button className={page === "saved" ? "active" : ""} onClick={() => navigate("saved")}><span>☆</span><b>Library</b></button>
+        <button className={page === "feed" ? "active" : ""} onClick={() => navigate("feed")}><Newspaper size={18} /><b>Feed</b></button>
+        <button className={page === "explore" ? "active" : ""} onClick={() => navigate("explore")}><Compass size={18} /><b>Explore</b></button>
+        <button className={page === "saved" ? "active" : ""} onClick={() => navigate("saved")}><Bookmark size={18} /><b>Library</b></button>
       </nav>
 
       <div className="app-main">
 
       <div className={`feed-status ${feedState} ${refreshing ? "refreshing" : ""}`} role="status" title={sourceHealth.filter((source) => source.status !== "live").map((source) => `${source.name}: ${source.status}`).join("\n") || undefined}>
-        <span>
+        <span className="status-dot" aria-hidden="true" />
+        <span className="feed-status-text">
           {feedState === "loading" ? "Loading live briefing…" : feedState === "error" ? (feedStories.length ? `Refresh failed. Showing the last successful briefing${lastUpdated ? ` from ${lastUpdated}` : ""}.` : "Live feed unavailable. Headlines below are not shown until a source responds.") : `${contributingSources || activeSources} publishers${lastUpdated ? ` · updated ${lastUpdated}` : ""}${sourceHealth.some((source) => source.status !== "live") ? ` · ${sourceHealth.filter((source) => source.status !== "live").length} limited` : ""}`}
         </span>
         {feedState === "error" && <button type="button" onClick={() => loadFeed(true)}>Retry</button>}

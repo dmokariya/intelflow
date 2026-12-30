@@ -98,8 +98,43 @@ export const emptyFeedPreferences: FeedPreferences = { stories: {}, sources: {},
 
 export type AppPage = "feed" | "explore" | "saved";
 
-export type PersonalProfile = { name: string; title: string; photo: string; email: string; googleSub: string; interests?: string[] };
-export const defaultPersonalProfile: PersonalProfile = { name: "", title: "", photo: "", email: "", googleSub: "" };
+export type ShareTheme = "midnight" | "paper" | "saffron" | "emerald";
+
+export const SHARE_THEMES: Array<{ id: ShareTheme; label: string; blurb: string; swatch: string }> = [
+  { id: "midnight", label: "Midnight", blurb: "Ink, cream and gold", swatch: "linear-gradient(135deg,#071012 0%,#17332f 55%,#d8b65c 100%)" },
+  { id: "paper", label: "Paper", blurb: "Warm newsprint and emerald", swatch: "linear-gradient(135deg,#f6f1e6 0%,#efe8d8 55%,#1f7a5c 100%)" },
+  { id: "saffron", label: "Saffron", blurb: "Deep maroon and amber", swatch: "linear-gradient(135deg,#2b1208 0%,#6b3414 55%,#ffb15c 100%)" },
+  { id: "emerald", label: "Emerald", blurb: "Forest green and lime", swatch: "linear-gradient(135deg,#06231b 0%,#0e4636 55%,#c8f229 100%)" },
+];
+
+export type PersonalProfile = { name: string; title: string; photo: string; email: string; googleSub: string; interests?: string[]; shareTheme?: ShareTheme };
+export const defaultPersonalProfile: PersonalProfile = { name: "", title: "", photo: "", email: "", googleSub: "", shareTheme: "midnight" };
+
+export const CATEGORY_COLORS: Record<string, string> = {
+  regulation: "#7c5cdb",
+  "india-markets": "#178a68",
+  "personal-finance": "#c08022",
+  "us-markets": "#3376c9",
+  economy: "#3d7fa8",
+  business: "#b85c32",
+  technology: "#2f6bff",
+  world: "#16829b",
+  culture: "#bd3f7a",
+  health: "#2f8f57",
+  sports: "#d17c22",
+  science: "#8255d6",
+};
+
+export function categoryColor(story: Pick<Story, "category" | "tags">): string {
+  if (story.category && CATEGORY_COLORS[story.category]) return CATEGORY_COLORS[story.category];
+  const first = story.tags?.[0]?.toLowerCase() || "";
+  return CATEGORY_COLORS[first] || "#5f6f69";
+}
+
+export function readingTime(summary: string): string {
+  const words = String(summary || "").split(/\s+/).filter(Boolean).length;
+  return `${Math.max(1, Math.round(words / 200))} min read`;
+}
 
 export const interests = [
   ["AI", "Artificial Intelligence", "✦"],

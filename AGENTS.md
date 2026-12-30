@@ -36,7 +36,8 @@ npx drizzle-kit generate  # generate a migration from db/schema.ts
 
 ## Architecture
 
-- `app/page.tsx` — the consumer shell (~510 lines) after the 2026-12-24 split;
+- `app/redesign.css` — latest visual layer imported after `globals.css`; new UI work belongs here or in `globals.css` consumer rules with responsive checks at 380/700/900/1100px.
+- `app/page.tsx` — the consumer shell after the split;
   shared types/helpers live in `lib/consumer-types.ts`, modals and feed views in
   `app/consumer-components.tsx`.
 - `app/api/feed/route.ts` — 40-source India-first ingestion, cleaning, clustering, ranking, balance and KV daily snapshots (`lib/feed-quality.mjs` helpers).

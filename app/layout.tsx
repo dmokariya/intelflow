@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./redesign.css";
 import AnalyticsConsent from "./analytics-consent";
 import ServiceWorkerRegister from "./service-worker-register";
 

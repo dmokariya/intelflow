@@ -18,6 +18,7 @@ function decodeEntities(value: string) {
 
 function cleanText(value: string) {
   return decodeEntities(value)
+    .replace(/([.!?])(?=[A-Z])/g, "$1 ")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")

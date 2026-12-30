@@ -269,6 +269,27 @@ Dev audit:         8 advisories via vinext 0.0.50 (documented in LATER.md)
 - Trusted publisher fetch normalises http regulator links to https for
   TRAI/PIB/SEBI/RBI.
 
+### 2026-12-30 — full visual redesign (editorial, responsive, dynamic)
+
+- Added `app/redesign.css` (imported after `globals.css`) with a new
+  warm-editorial light palette, true near-black dark theme, display serif +
+  UI sans typography, responsive grid (3 columns desktop / 2 tablet / 1 phone),
+  featured lead card, skeleton loaders, toasts, safe-area mobile bottom dock,
+  swipe-friendly Quick read modal, onboarding layout, profile drawer and
+  reader handoff styles. Uses `lucide-react` (MIT) icons instead of unicode
+  glyphs; design patterns referenced from shadcn/ui, Magic UI and Cult UI.
+- Redesigned `app/consumer-components.tsx` and `app/page.tsx`: editorial
+  header, segmented feed modes, redesigned story cards with category accent
+  colors and reading time, search results, publisher source manager, new
+  onboarding with progress indicator + live sample cards, Quick read swipe
+  navigation, and a richer profile sheet.
+- Share cards now support four user-selectable themes (Midnight, Paper,
+  Saffron, Emerald) stored on the profile (`shareTheme`) while preserving the
+  80% story / 20% faded identity band layout and 1080×1350 output.
+- `app/api/article-context/route.ts` normalises missing sentence spacing in
+  extracted publisher text.
+- Added `tests/redesign.test.mjs`.
+
 ### Verification
 
 ```bash

@@ -33,6 +33,9 @@ Thirty feeds resolve to one page, and a dead publisher costs one card, not the b
 
 ## How it works
 
+- **Design system:** `app/redesign.css` layers a warm-editorial light theme and a true near-black dark theme over the app, with responsive 3/2/1-column layout, category accent colors, skeleton loaders, animated cards and safe-area mobile navigation. Icons use `lucide-react` (MIT).
+- **Share cards:** consumers pick one of four card themes (Midnight, Paper, Saffron, Emerald) in Personal details; the 1080×1350 image keeps 80% story material and a 20% faded identity band with the reader’s name and role.
+
 Next.js App Router compiled by `vinext` and deployed to a Cloudflare Worker, with D1 for records and KV for share images.
 
 ```text
