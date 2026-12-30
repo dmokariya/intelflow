@@ -9,7 +9,7 @@ test("push notification pipeline is wired end to end", async () => {
   assert.match(schema, /pushSubscriptions/);
   assert.match(schema, /push_subscriptions/);
   const migration = await read("drizzle/0003_push_subscriptions.sql");
-  assert.match(migration, /CREATE TABLE `push_subscriptions`/);
+  assert.match(migration, /CREATE TABLE (?:IF NOT EXISTS )?`push_subscriptions`/);
   const journal = JSON.parse(await read("drizzle/meta/_journal.json"));
   assert.ok(journal.entries.some((entry) => entry.tag === "0003_push_subscriptions"));
   assert.match(await read("app/api/notifications/config/route.ts"), /VAPID_SERVER_PUBLIC_KEY/);

@@ -32,7 +32,7 @@ test("client_errors schema and migration are in sync", async () => {
   assert.match(schema, /clientErrors/);
   assert.match(schema, /client_errors/);
   const migration = await read("drizzle/0002_client_errors.sql");
-  assert.match(migration, /CREATE TABLE `client_errors`/);
+  assert.match(migration, /CREATE TABLE (?:IF NOT EXISTS )?`client_errors`/);
   const journal = JSON.parse(await read("drizzle/meta/_journal.json"));
   assert.ok(journal.entries.some((entry) => entry.tag === "0002_client_errors"));
 });
