@@ -1283,3 +1283,11 @@ button, a, .consumer-story, .headline-list li { touch-action: manipulation; }
   .consumer-copy h2 .story-headline { font-size: 21px; }
   .consumer-copy footer button, .consumer-copy footer a { padding: 0 9px; font-size: 11px; }
 }
+
+/* Contact visibility (News and Magazines policy) */
+@media (max-width: 700px) {
+  .support-link { display: inline-flex !important; min-height: 40px; padding: 0 10px; font-size: 12px !important; }
+}
+.contact-highlight { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--gold, #d8b65c) !important; border-radius: 14px; background: rgba(216, 182, 92, 0.12) !important; color: var(--cream, #f7efdf) !important; font-size: 14px !important; line-height: 1.6; }
+.contact-highlight a { color: #f1d58a !important; font-weight: 700; }
+@media (max-width: 700px) { .legal-content .contact-highlight { font-size: 14px !important; } }

@@ -530,7 +530,7 @@ export default function Home() {
         <span className="distributor-badge">YOUR DAILY SIGNAL</span>
         <div className="top-actions">
           <button className="theme-toggle" aria-label={darkMode ? "Use light mode" : "Use dark mode"} aria-pressed={darkMode} onClick={() => setDarkMode((value) => !value)}>{darkMode ? <Sun size={18} /> : <Moon size={18} />}</button>
-          <Link className="support-link" href="/contact">Contact</Link>
+          <Link className="support-link" href="/contact">Contact us</Link>
           {personalProfile.googleSub ? <button className="avatar-button" aria-label="Open account and site menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>{personalProfile.photo ? <img src={personalProfile.photo} alt="" referrerPolicy="no-referrer" /> : personalProfile.name?.trim().charAt(0).toUpperCase() || "IF"}</button> : <button className="top-google-login" onClick={openGoogleLogin}><LogIn size={15} /><span className="google-label-full">Sign in</span><span className="google-label-short">Sign in</span></button>}
         </div>
         {menuOpen && (
@@ -541,7 +541,7 @@ export default function Home() {
             <button onClick={() => { setMenuOpen(false); setPersonalOpen(true); }}>Personal details</button>
             <button onClick={() => { setFeedPreferences(emptyFeedPreferences); storage.set("intelflow:feed-preferences", emptyFeedPreferences); setMenuOpen(false); }}>Reset hidden stories</button>
             <div className="profile-menu-links">
-              <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/disclosure">Disclosure</Link><Link href="/contact">Contact</Link>
+              <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/disclosure">Disclosure</Link><Link href="/contact">Contact us</Link>
             </div>
           </div>
         )}

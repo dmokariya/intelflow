@@ -349,10 +349,10 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
         <span className="eyebrow-plain">LEGAL & PRIVACY</span>
         <h2>Know what you agree to.</h2>
         <p className="settings-note">Plain-language policies for IntelFlow web and Android, effective 30 December 2026.</p>
-        <div className="legal-card-links"><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms of use</Link><Link href="/disclosure">News &amp; summary disclosure</Link><Link href="/cookies">Cookie &amp; local storage</Link><Link href="/delete-account">Delete account</Link><Link href="/contact">Support &amp; grievance</Link></div>
+        <div className="legal-card-links"><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms of use</Link><Link href="/disclosure">News &amp; summary disclosure</Link><Link href="/cookies">Cookie &amp; local storage</Link><Link href="/delete-account">Delete account</Link><Link href="/contact">Contact us</Link></div>
       </section>
     </div>
-    <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
+    <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link><span>·</span><Link href="/contact">Contact us</Link></footer>
     {overlays}
   </section>;
 
@@ -371,7 +371,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
         </li>)}</ol>
         {(() => { const lighter = topStories.slice(3).find((story) => (story.sourceRole === "light" || ["culture", "sports", "science", "health"].includes(story.category || "")) && /win|wins|launch|record|first|milestone|celebrat|recover|growth|approve|rescue|discover|victory|champion|festival|study/i.test(`${story.title} ${story.summary}`)) || topStories.slice(3).find((story) => story.sourceRole === "light"); if (!lighter) return null; return <section className="lighter-read" style={{ "--cat": categoryColor(lighter) } as CSSProperties}><div><span className="eyebrow-plain">A LIGHTER READ</span><h3>{lighter.title}</h3><p>{lighter.summary}</p><small>{lighter.source} · {lighter.age} · {storyCategoryLabel(lighter)}</small></div><button onClick={() => openStoryArc(lighter)}>Read <ArrowUpRight size={15} /></button></section>; })()}
       </>}
-      <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
+      <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link><span>·</span><Link href="/contact">Contact us</Link></footer>
       {overlays}
     </section>;
   }
@@ -396,7 +396,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
       <div className="source-manager-head"><div><span className="eyebrow-plain">SOURCES</span><h2>Choose your publishers.</h2><p>Muted sources stay out of your feed; you can bring them back anytime.</p></div><small>{sourceNames.length} sources</small></div>
       <div className="source-chips">{sourceNames.map((name) => { const muted = feedPreferences.sources[name] === "hidden"; const health = sourceHealth.find((item) => item.name === name); return <button key={name} type="button" className={muted ? "muted" : ""} onClick={() => onToggleSource(name)} aria-pressed={!muted}><i className={`source-dot ${muted ? "off" : health && health.status !== "live" ? "limited" : "on"}`} /><strong>{name}</strong><span>{muted ? "Muted · tap to follow" : health && health.status !== "live" ? `Limited (${health.status})` : "Following"}</span></button>; })}</div>
     </section>
-    <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
+    <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link><span>·</span><Link href="/contact">Contact us</Link></footer>
     {overlays}
   </section>;
 
@@ -412,7 +412,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     {page === "feed" && feedMood === "daily-seven" && currentStories.length > 0 && <div className="daily-seven-finish"><span><Check size={18} /></span><strong>You’re caught up.</strong><p>Come back later for a fresh seven.</p></div>}
     {page !== "saved" && <button className="discover-more" onClick={() => onNavigate("explore")}><span><Sparkles size={16} /> Explore your topics</span><ArrowUpRight size={17} /></button>}
     {page === "feed" && !feedbackSent && <aside className="scroll-feedback"><div><span className="eyebrow-plain">ONE QUICK QUESTION</span><strong>What made you stop scrolling?</strong></div><div>{[["useful_story","Found something useful"],["caught_up","I’m caught up"],["repetitive","Too repetitive"],["not_relevant","Not relevant"]].map(([value,label]) => <button key={value} onClick={() => submitFeedback(value)}>{label}</button>)}</div></aside>}
-    <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link></footer>
+    <footer className="feed-footer-byline"><span>By <a href="https://www.mokariya.com">Dinesh Mokariya</a></span><span>·</span><Link href="/disclosure">How IntelFlow works</Link><span>·</span><Link href="/contact">Contact us</Link></footer>
     {overlays}
   </section>;
 }

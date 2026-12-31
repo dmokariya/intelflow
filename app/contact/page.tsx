@@ -3,12 +3,14 @@ import { LegalLayout } from "../legal-layout";
 import { ContactForm } from "./contact-form";
 
 export const metadata: Metadata = {
-  title: "Support & grievance",
+  title: "Contact us",
   alternates: { canonical: "/contact" },
 };
 
 export default function Contact() {
-  return <LegalLayout kicker="CONTACT" title="Support & grievance">
+  return <LegalLayout kicker="CONTACT US" title="Contact us">
+    <p className="contact-highlight">IntelFlow is operated by Swarnim Capital. Email us at <a href="mailto:hello@swarnimcapital.com">hello@swarnimcapital.com</a> for product questions, privacy requests, corrections or accessibility feedback. We usually reply within 2 working days.</p>
+    <p className="contact-highlight"><strong>Website:</strong> <a href="https://intelflow.in">intelflow.in</a> · <strong>Email:</strong> <a href="mailto:hello@swarnimcapital.com">hello@swarnimcapital.com</a></p>
     <h2>General support</h2><p>For product questions, privacy requests, corrections or accessibility feedback, email <a href="mailto:hello@swarnimcapital.com">hello@swarnimcapital.com</a>.</p>
     <ContactForm />
     <h2>Grievance Officer</h2><p>Dinesh Mokariya<br />Email: <a href="mailto:dinesh@mokariya.com">dinesh@mokariya.com</a><br />Address: 537, Florence Excellence, Vasna Bhayli, Vadodara, Gujarat 391410, India.</p>
