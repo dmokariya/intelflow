@@ -129,6 +129,21 @@ Completed import file: `~/Desktop/data_safety_export_completed.csv` (same
   Push subscription, deep links, and cached feed in airplane mode. Remaining:
   Android 10/13 devices, 10 more testers for closed testing, then production.
 
+## News & Magazines rejection fixes (2026-12-31)
+
+Rejection: no easy-to-find in-app/website Contact page with developer email.
+Play Console Store settings already had website `https://intelflow.in/` and
+email `hello@swarnimcapital.com`; the declaration contact URL was already
+`https://intelflow.in/contact`. App fixes deployed:
+
+- `/contact` title/heading changed to **Contact us** with a highlighted card
+  showing `hello@swarnimcapital.com` and `intelflow.in`.
+- Mobile topbar now shows **Contact us** (was hidden on phones); account menu,
+  feed footer and Personalize legal card also link "Contact us".
+- Legal page footers renamed Contact → Contact us.
+- Not yet resubmitted for review (owner wants to hold the release). When ready:
+  Publishing overview → Send changes for review.
+
 ## Optional later data collection (safe to add, not yet implemented)
 
 If implemented, declare/update privacy page and Data safety in the same change:
