@@ -14,7 +14,8 @@
     "audit": "npm audit --omit=dev",
     "db:generate": "drizzle-kit generate",
     "play:check": "node scripts/play-readiness-check.mjs",
-    "assetlinks": "node scripts/make-assetlinks.mjs"
+    "assetlinks": "node scripts/make-assetlinks.mjs",
+    "android:build": "bash scripts/build-android.sh"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",

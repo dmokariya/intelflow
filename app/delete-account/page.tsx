@@ -21,7 +21,7 @@ export default function DeleteAccount() {
     <h2>Request deletion by email</h2>
     <p>If you cannot open the app, email <a href="mailto:hello@swarnimcapital.com?subject=IntelFlow%20account%20deletion%20request">hello@swarnimcapital.com</a> from the Google account address you used, with the subject “IntelFlow account deletion request”. We may ask you to verify control of the account before deleting it. Requests are normally completed within 30 days.</p>
     <h2>What is not deleted</h2>
-    <p>Hosted share links created from the hidden Pro studio are owned by the browser that created them and expire or can be revoked from that browser; they are not linked to your account row. Aggregated analytics that no longer identify you may be retained.</p>
+    <p>Share links you created expire on their own or can be revoked from the device that created them; they are not linked to your account. Aggregated analytics that no longer identify you may be retained.</p>
     <p>Read the full <Link href="/privacy">privacy policy</Link> for details on what IntelFlow stores and why.</p>
   </LegalLayout>;
 }

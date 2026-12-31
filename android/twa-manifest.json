@@ -1,0 +1,63 @@
+{
+  "packageId": "in.intelflow.app",
+  "host": "intelflow.in",
+  "name": "IntelFlow",
+  "launcherName": "IntelFlow",
+  "display": "standalone",
+  "themeColor": "#071012",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#030708",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://intelflow.in/icons/icon-512.png",
+  "maskableIconUrl": "https://intelflow.in/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/Users/dinesh/intelflow-release.keystore",
+    "alias": "intelflow"
+  },
+  "appVersionName": "1",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Today’s briefing",
+      "shortName": "Today",
+      "url": "https://intelflow.in/?view=feed",
+      "chosenIconUrl": "https://intelflow.in/icons/icon-96.png"
+    },
+    {
+      "name": "Daily 7",
+      "shortName": "Daily 7",
+      "url": "https://intelflow.in/daily",
+      "chosenIconUrl": "https://intelflow.in/icons/icon-96.png"
+    }
+  ],
+  "generatorApp": "bubblewrap",
+  "webManifestUrl": "https://intelflow.in/site.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://intelflow.in/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "appVersion": "1"
+}

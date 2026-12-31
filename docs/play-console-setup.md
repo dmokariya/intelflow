@@ -90,6 +90,24 @@ Completed import file: `~/Desktop/data_safety_export_completed.csv` (same
     organization account exemption applies; production after push (T59 secrets
     + migration 0003) is live.
 
+## Android build status (2026-12-31)
+
+- Toolchain: Homebrew `openjdk@17` (bubblewrap requires 17), `android-commandlinetools`
+  with `platforms;android-36` + `build-tools;36.0.0`, `@bubblewrap/cli`.
+  Bubblewrap config: `~/.bubblewrap/config.json` (jdkPath bundle, androidSdkPath).
+- TWA project: `android/` (`twa-manifest.json`, package `in.intelflow.app`,
+  targetSdk 36, minSdk 24, versionCode/Name 1, notifications delegation enabled,
+  shortcuts Today + Daily 7). Build with `npm run android:build`.
+- Keystore: `~/intelflow-release.keystore` (alias `intelflow`, PKCS12, RSA 2048,
+  10000 days). Password in `~/.config/intelflow/keystore-password` (chmod 600).
+  Local upload-key SHA-256: `F7:C9:0D:BC:07:56:31:B0:22:17:CB:86:E8:97:9D:3A:5B:36:C1:CF:69:90:F0:A2:82:03:A5:89:8D:80:C6:6A`.
+- Outputs: `android/app-release-bundle.aab` and `android/app-release-signed.apk`,
+  1.2 MB each. Permissions: only `POST_NOTIFICATIONS` plus the AndroidX internal
+  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; no `AD_ID`, no location.
+- Still pending: fix stale `/delete-account` sentence, upload AAB to Internal
+  testing, copy Play App Signing SHA-256, run `node scripts/make-assetlinks.mjs
+  in.intelflow.app "<sha>"`, deploy, verify assetlinks, T57 device matrix.
+
 ## Optional later data collection (safe to add, not yet implemented)
 
 If implemented, declare/update privacy page and Data safety in the same change:

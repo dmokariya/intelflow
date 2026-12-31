@@ -49,5 +49,8 @@ next-env.d.ts
 *.jks
 *.aab
 *.apk
+*.idsig
 android/app/build/
 android/.gradle/
+android/build/
+android/local.properties
