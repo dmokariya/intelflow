@@ -109,9 +109,18 @@ Completed import file: `~/Desktop/data_safety_export_completed.csv` (same
   Both fingerprints are in `public/.well-known/assetlinks.json` (package
   `in.intelflow.app`) and deployed; `https://intelflow.in/.well-known/assetlinks.json`
   returns 200 `application/json`. Stale `/delete-account` sentence also deployed.
+- Closed testing Alpha track configured and submitted for review on 2026-12-31:
+  release `v1.0.0 (1) — closed testing` (same AAB, versionCode 1), country India,
+  email list `Family` (dmokariya@gmail.com, mk.mokariya@gmail.com). News &
+  Magazines declaration completed: entity Swarnim, contact
+  `https://intelflow.in/contact`, category Commercial/private, aggregator Yes,
+  no credentials required. Store listing, App content and Data safety changes
+  were submitted in the same review batch (14 changes).
+- Personal developer account, so production access needs 12 testers opted in for
+  14 continuous days — currently 2 in list. Opt-in link:
+  `https://play.google.com/apps/testing/in.intelflow.app`.
 - Still pending: internal-testing install + T57 device matrix (Android 10/13/15),
-  then closed testing (12 testers × 14 days unless org account exemption), then
-  production.
+  10 more testers for closed testing, then production.
 
 ## Optional later data collection (safe to add, not yet implemented)
 
