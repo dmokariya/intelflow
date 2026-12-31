@@ -143,6 +143,12 @@ email `hello@swarnimcapital.com`; the declaration contact URL was already
 - Legal page footers renamed Contact → Contact us.
 - Not yet resubmitted for review (owner wants to hold the release). When ready:
   Publishing overview → Send changes for review.
+- 2026-12-31 prep before resubmission: discarded rejected closed-testing release
+  v1.0.0 (1); created draft closed-testing release `v1.1.0 (2) — closed testing`
+  using bundle 2 (1.1.0) with updated notes; short description changed to
+  `India-first briefing: attributed news, headlines, Quick read, Ask & Listen.`
+  to clear the "Top 20" store-performance keyword warning. Publishing overview
+  shows **12 changes ready to submit for review** (not sent yet).
 
 ## Optional later data collection (safe to add, not yet implemented)
 
