@@ -479,3 +479,20 @@ npm run lint && npx tsc --noEmit && npm test   # 38 pass
 npm run play:check                             # 19 passed, 0 warnings, 0 failed
 curl -i https://intelflow.in/.well-known/assetlinks.json   # 200 application/json
 ```
+
+### 2026-12-31 — App-feel pass and TWA v1.1.0 (2)
+
+- Appended the app-feel layer to `app/redesign.css`: mobile type scale,
+  44 px touch targets, no text selection on chrome / tap highlight / scrollbars,
+  no overscroll pull-to-refresh, `100dvh`, press-scale feedback, wrapped
+  Headlines actions; replaced the legacy `/daily` styles that made the index
+  headline cream-on-cream.
+- Bundled `public/fonts/inter-latin-var.woff2` and
+  `newsreader-latin-var.woff2` (OFL, latin subset), preloaded in
+  `app/layout.tsx`, cached in `public/sw.js` v3 shell.
+- Rebuilt TWA v1.1.0 (2) with light/dark system bars and splash
+  (`#f4efe5` / `#070d0d`); uploaded and published to Internal testing.
+- Device smoke test on Android 16 (RMX3853): theme toggle, share preview +
+  Save PNG 1080×1350, photo picker, notification permission + Web Push
+  subscription, deep links, cached feed offline all passed; reader back closes
+  the sheet.

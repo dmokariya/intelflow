@@ -119,8 +119,15 @@ Completed import file: `~/Desktop/data_safety_export_completed.csv` (same
 - Personal developer account, so production access needs 12 testers opted in for
   14 continuous days — currently 2 in list. Opt-in link:
   `https://play.google.com/apps/testing/in.intelflow.app`.
-- Still pending: internal-testing install + T57 device matrix (Android 10/13/15),
-  10 more testers for closed testing, then production.
+- TWA v1.1.0 (2) built with light/dark chrome (`themeColor #f4efe5`,
+  `themeColorDark #070d0d`, splash `#f4efe5`), bundled Inter + Newsreader
+  fonts (`/fonts/*.woff2`, preloaded, SW v3 shell cache), app-feel/mobile type
+  CSS layer. Published to Internal testing on 2026-12-31 (available to internal
+  testers).
+- Device smoke test (Android 16, RMX3853): pass for theme toggle, share card
+  preview + Save PNG (1080×1350), photo picker, notifications permission + Web
+  Push subscription, deep links, and cached feed in airplane mode. Remaining:
+  Android 10/13 devices, 10 more testers for closed testing, then production.
 
 ## Optional later data collection (safe to add, not yet implemented)
 
