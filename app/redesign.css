@@ -1080,3 +1080,203 @@ html[data-theme="dark"] .bite-button { color: var(--if-primary); background: var
 .legal-card-links a { min-height: 42px; padding: 9px 11px; display: flex; align-items: center; color: var(--if-ink); border: 1px solid var(--if-line); border-radius: 10px; background: var(--if-bg); font-size: 11px; font-weight: 750; text-decoration: none; }
 .legal-card-links a:hover { color: var(--if-primary); border-color: var(--if-primary); }
 @media (max-width: 700px) { .legal-card-links { grid-template-columns: 1fr; } }
+
+/* ── App feel: native touch, typography fit and screen-safe layout ─────── */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+body { overscroll-behavior: none; -webkit-touch-callout: none; }
+html, body { overflow-x: clip; }
+body, button, a, [role="button"], label, nav, .topbar, .story-media-tag, .eyebrow-pill, .eyebrow-plain, .arc-nav > span, .primary-nav { -webkit-user-select: none; user-select: none; }
+input, textarea, select, [contenteditable="true"], .arc-summary, .story-excerpt, .reader-handoff-context p, .from-article p { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.app-shell, .onboarding-shell, .reader-shell, .daily-index, .daily-post { min-height: 100dvh; }
+.story-arc, .interest-editor, .personal-details, .share-sheet, .bite-mode { -webkit-overflow-scrolling: touch; }
+button, a, .consumer-story, .headline-list li { touch-action: manipulation; }
+@media (hover: none) {
+  .consumer-story:hover { transform: none; box-shadow: var(--if-shadow-sm); border-color: var(--if-line); }
+  .consumer-story:hover .story-media img { transform: none; }
+  .headline-list li:hover, .search-result:hover, .persona-card:hover, .interest-card:hover, .discover-more:hover, .theme-toggle:hover, .refresh-button:hover, .top-google-login:hover { transform: none; }
+  button:active { transform: scale(.97); }
+  .consumer-story:active, .headline-list li:active { transform: scale(.995); }
+  .primary-nav button:active { transform: scale(.94); }
+}
+
+/* /daily index and post: replace the legacy dark-theme override that made
+   the index headline cream-on-cream. */
+.daily-index {
+  color: var(--if-ink);
+  background:
+    radial-gradient(36rem 22rem at 82% -4%, var(--if-primary-soft), transparent 62%),
+    radial-gradient(30rem 20rem at 0% 100%, var(--if-gold-soft), transparent 60%),
+    var(--if-bg);
+  padding: 28px 22px calc(28px + env(safe-area-inset-bottom));
+}
+.daily-index > span { color: var(--if-primary); font-size: 12px; font-weight: 900; letter-spacing: 1.7px; }
+.daily-index h1 { color: var(--if-ink); max-width: 560px; margin: 12px 0 8px; font-family: var(--if-display); font-size: clamp(38px, 10.5vw, 58px); line-height: 1.02; letter-spacing: -0.03em; }
+.daily-index p { max-width: 430px; margin: 0; color: var(--if-muted); font-size: 15px; line-height: 1.6; }
+.daily-index > a { min-height: 50px; margin-top: 22px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--if-primary-ink); border: 0; border-radius: 14px; background: var(--if-primary); font-size: 15px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 24px var(--if-primary-border); }
+.daily-index > small { margin-top: 14px; color: var(--if-muted); font-size: 12px; }
+.daily-archive-list { width: 100%; max-width: 430px; margin-top: 26px; padding: 16px; color: var(--if-ink); border: 1px solid var(--if-line); border-radius: 18px; background: var(--if-surface); box-shadow: var(--if-shadow-sm); }
+.daily-archive-list strong { display: block; margin-bottom: 10px; color: var(--if-muted); font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.daily-archive-list div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.daily-archive-list a { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; color: var(--if-primary-ink); border: 0; border-radius: 12px; background: var(--if-ink); font-size: 13px; font-weight: 800; text-decoration: none; }
+.daily-post { color: var(--if-ink); background: var(--if-bg); }
+.daily-post>article { color: var(--if-ink); border-color: var(--if-line); background: var(--if-surface); }
+.daily-post .daily-mast h1, .daily-post li h2 { color: var(--if-ink); }
+.daily-post li p { color: color-mix(in srgb, var(--if-ink) 82%, transparent); }
+.daily-post>header>a:last-child, .daily-post li>a, .daily-post .daily-mast p { font-size: 12px; }
+
+@media (max-width: 700px) {
+  .topbar, .onboarding-brand { height: calc(60px + env(safe-area-inset-top)); }
+  .app-main { padding: 8px 13px calc(112px + env(safe-area-inset-bottom)); }
+  .wordmark { font-size: 20px; }
+  .feed-status { font-size: 12px; padding: 7px 12px; }
+  .feed-heading, .consumer-heading { padding: 10px 2px 12px; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .consumer-heading > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .heading-side { flex: 1 1 100%; width: 100%; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  .heading-side .listen-button { flex: 1 1 auto; justify-content: center; min-height: 44px; font-size: 13px; }
+  .feed-heading h1, .consumer-heading h1 { font-size: clamp(32px, 8.8vw, 38px); line-height: 1.02; letter-spacing: -0.7px; margin: 8px 0 6px; }
+  .feed-heading p, .consumer-heading p { font-size: 14px; line-height: 1.5; }
+  .eyebrow-pill { font-size: 11px; padding: 6px 11px; letter-spacing: 0.7px; }
+  .eyebrow-plain { font-size: 11px; letter-spacing: 0.8px; }
+  .refresh-button { width: 44px; height: 44px; }
+  .feed-moods button { min-height: 44px; padding: 0 14px; font-size: 13px; }
+  .edit-interests, .bite-button { min-height: 44px; font-size: 13px; }
+  .story-media { height: 192px; }
+  .consumer-story.featured .story-media { height: 204px; }
+  .story-media-tag { font-size: 11px; padding: 6px 10px; letter-spacing: 0.6px; }
+  .consumer-copy, .consumer-story.featured .consumer-copy { padding: 14px 14px 13px; }
+  .consumer-meta, .consumer-story.featured .consumer-meta { font-size: 12px !important; letter-spacing: 0.2px !important; gap: 6px; }
+  .official-tag { font-size: 10px; }
+  .consumer-meta .story-controls > button { width: 40px !important; height: 40px !important; }
+  .consumer-copy h2 .story-headline { font-size: clamp(22px, 5.9vw, 25px); line-height: 1.16; }
+  .consumer-story.featured .consumer-copy h2 .story-headline { font-size: clamp(24px, 6.4vw, 28px); line-height: 1.14; }
+  .consumer-copy > p.story-excerpt, .consumer-story.featured .consumer-copy > p.story-excerpt { font-size: 15px; line-height: 1.55; }
+  .excerpt-label, .reading-time { font-size: 11px; }
+  .coverage-note { font-size: 11px; padding: 5px 9px; }
+  .read-more-toggle { font-size: 12px; }
+  .consumer-copy footer { gap: 6px; padding-top: 12px; }
+  .consumer-copy footer button, .consumer-copy footer a { min-height: 44px; font-size: 12px; padding: 0 11px; border-radius: 11px; }
+  .consumer-copy footer .icon-action { width: 40px; }
+  .primary-nav { height: 64px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 5px 6px; border-radius: 22px; }
+  .primary-nav button { min-height: 52px; font-size: 11px; }
+  .primary-nav button b { font-size: 11px; letter-spacing: -0.1px; }
+  .primary-nav button svg { width: 20px; height: 20px; }
+  .if-toast { bottom: calc(88px + env(safe-area-inset-bottom)); font-size: 13px; }
+
+  /* Headlines / Top 20 */
+  .headline-list { gap: 9px; }
+  .headline-list li { grid-template-columns: 28px 64px minmax(0, 1fr) 40px; gap: 8px; padding: 10px 8px; }
+  .headline-rank { font-size: 18px; }
+  .headline-thumb { width: 64px; height: 56px; }
+  .headline-copy small { font-size: 11px; letter-spacing: 0.2px; line-height: 1.3; }
+  .headline-title { font-size: 16px; line-height: 1.25; }
+  .headline-copy em { font-size: 11px; }
+  .headline-save { width: 40px; height: 40px; }
+  .lighter-read h3 { font-size: 22px; }
+  .lighter-read p { font-size: 14px; }
+  .lighter-read small { font-size: 11px; }
+  .lighter-read > button { min-height: 44px; font-size: 13px; }
+
+  /* Quick read full-screen sheet */
+  .story-arc { height: 100dvh; }
+  .story-arc > header { padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+  .story-arc > header small { font-size: 12px; }
+  .story-arc > header .eyebrow-pill { font-size: 10px; }
+  .arc-nav { gap: 6px; }
+  .story-arc > header .arc-nav button { width: 40px; height: 40px; min-height: 40px; }
+  .arc-nav > span { font-size: 12px; }
+  .arc-layout { padding: 14px 16px 20px; gap: 16px; }
+  .arc-hero img { height: 196px; }
+  .story-arc .arc-lead h2 { font-size: clamp(25px, 6.6vw, 29px); line-height: 1.12; }
+  .arc-summary { font-size: 17px; line-height: 1.66; }
+  .from-article, .coverage-block, .ask-card, .follow-block { padding: 15px; border-radius: 16px; }
+  .from-article > span, .coverage-block > span, .follow-block > span, .ask-card > span { font-size: 11px; }
+  .story-arc .from-article p { font-size: 15px; line-height: 1.64; }
+  .story-arc .from-article small, .related-list small { font-size: 12px; }
+  .related-list a { font-size: 14px; }
+  .coverage-block > p { font-size: 14px; }
+  .ask-note { font-size: 13px; }
+  .ask-prompts button { min-height: 40px; padding: 7px 11px; font-size: 12px; }
+  .ask-form input { height: 42px; font-size: 16px; }
+  .ask-form button { min-height: 42px; font-size: 13px; }
+  .ask-answer strong { font-size: 11px; }
+  .ask-answer p { font-size: 14px; }
+  .ask-answer small { font-size: 11px; }
+  .follow-pills button { min-height: 40px; font-size: 12px; }
+  .follow-block small { font-size: 12px; }
+  .story-arc > footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 6px; }
+  .story-arc > footer a, .story-arc > footer button { min-height: 46px; font-size: 12px; padding: 0 10px; }
+  .arc-swipe-hint { font-size: 11px; padding: 6px 12px calc(12px + env(safe-area-inset-bottom)); }
+
+  /* Sheets: profile, share, interests, personalize */
+  .personal-details, .share-sheet { padding: 22px 16px calc(22px + env(safe-area-inset-bottom)); }
+  .personal-details h2, .share-sheet h2 { font-size: 26px; }
+  .personal-details > p, .share-sheet > p, .interest-editor p { font-size: 14px; }
+  .personal-details label, .quiet-hours label { font-size: 11px; }
+  .personal-details input:not([type=file]), .ask-form input { font-size: 16px; }
+  .profile-save, .settings-action { min-height: 48px; font-size: 14px; }
+  .account-actions button { min-height: 46px; font-size: 13px; }
+  .theme-grid button { min-height: 64px; }
+  .theme-grid strong { font-size: 14px; }
+  .theme-grid small { font-size: 12px; }
+  .share-actions button, .share-actions a { min-height: 46px; font-size: 13px; }
+  .share-theme-picker small { font-size: 12px; }
+  .interest-editor-grid strong { font-size: 14px; }
+  .interest-editor > footer button { min-height: 46px; font-size: 13px; }
+  .personalize-card { padding: 16px; }
+  .personalize-card h2 { font-size: 24px; }
+  .personalize-card p, .settings-note { font-size: 14px !important; line-height: 1.55 !important; }
+  .setting-row > span { font-size: 13px; }
+  .segmented button { min-height: 42px; font-size: 13px; }
+  .toggle-row strong { font-size: 14px; }
+  .toggle-row small { font-size: 12px; line-height: 1.4; }
+  .toggle-row { padding: 11px 0; }
+  .toggle-row input { width: 24px; height: 24px; }
+  .weight-row > span { font-size: 13px; }
+  .weight-row em { font-size: 12px; }
+  .legal-card-links a { min-height: 46px; font-size: 13px; }
+  .feed-footer-byline { font-size: 12px; gap: 6px; }
+  .profile-menu-links a { font-size: 12px; }
+  .source-chips strong { font-size: 13px; }
+  .source-chips span { font-size: 11px; }
+  .source-chips button { min-height: 48px; }
+  .mini-story > button:first-child span { font-size: 13px; }
+  .mini-story > button:first-child small { font-size: 10px; }
+  .mini-story > button:last-child { width: 40px; height: 40px; }
+  .search-box { height: 52px; }
+  .search-box input { font-size: 16px; }
+  .search-result strong { font-size: 17px; }
+  .search-result-meta { font-size: 11px; }
+  .topic-pills button { min-height: 42px; font-size: 13px; }
+  .daily-seven-progress strong { font-size: 14px; }
+  .daily-seven-progress > span { font-size: 12px; }
+  .scroll-feedback strong { font-size: 15px; }
+  .scroll-feedback button { min-height: 42px; font-size: 12px; }
+  .bite-copy h2 { font-size: 26px; }
+  .bite-copy p { font-size: 16px; }
+  .bite-actions button, .bite-mode > footer button { min-height: 44px; font-size: 12px; }
+  .audio-bar { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  .audio-meta strong { font-size: 12px; }
+  .audio-meta span { font-size: 9px; }
+  .listening-dock, .audio-bar { padding-bottom: 10px; }
+
+  /* Onboarding */
+  .onboarding-copy h1 { font-size: clamp(34px, 9vw, 40px); }
+  .onboarding-copy p { font-size: 15px; }
+  .onboarding-points span { font-size: 13px; }
+  .persona-card strong { font-size: 15px; }
+  .persona-card small { font-size: 12px; }
+  .interest-card { font-size: 14px; }
+  .onboarding-footer button { min-height: 48px; font-size: 14px; }
+  .sample-grid strong { font-size: 17px; }
+  .sample-grid p { font-size: 12px; }
+  .sample-grid small, .sample-grid em { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  .primary-nav button b { font-size: 10px; }
+  .primary-nav button svg { width: 19px; height: 19px; }
+  .feed-heading h1, .consumer-heading h1 { font-size: 31px; }
+  .consumer-copy h2 .story-headline { font-size: 21px; }
+  .consumer-copy footer button, .consumer-copy footer a { padding: 0 9px; font-size: 11px; }
+}
