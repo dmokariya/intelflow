@@ -1,0 +1,102 @@
+# Play Console setup — answers entered on 2026-12-31
+
+Durable record of what was filled in Play Console for IntelFlow, and what the
+Android build (T51/T57/T58) must implement to stay consistent with it. If the
+app changes, update this file, `docs/play-store-submission.md`, the privacy
+page and the Data safety form together.
+
+## Create app
+
+| Field | Value |
+|---|---|
+| App name | `IntelFlow: Daily Briefing` |
+| Package name | `in.intelflow.app` (must match Bubblewrap + assetlinks) |
+| Default language | English (India) `en-IN` |
+| App or game | App |
+| Paid/free | Free (no in-app purchases in v1) |
+| Account type assumption | Organization (Swarnim Capital, D-U-N-S) to avoid the personal-account 12-tester rule |
+
+## App content
+
+- Privacy policy: `https://intelflow.in/privacy`
+- Terms of Service: `https://intelflow.in/terms`
+- Account deletion URL: `https://intelflow.in/delete-account`
+- Sign in details: guest mode available; Google sign-in optional; no reviewer credentials needed
+- Ads: **No ads**, no advertising ID (`AD_ID` permission must not be present in the TWA manifest)
+- Content rating: IARC, News & Magazines, no objectionable content
+- Target audience: 13+, not for children
+- Government apps: No
+- Financial features: No (news/context, not advice)
+- Health: No
+- Trader status: **Yes** (Swarnim Capital; legal name/address/email/phone shown publicly on listing)
+- Data deletion without deleting account: **No**
+
+## Data safety (final answer set)
+
+Collects data = Yes. Encrypted in transit = Yes. Account creation = **OAuth**
+(Google). Delete account URL above. Delete data without account = **No**
+(not the 90-day option — only crash logs expire in 90 days).
+
+Collected only (never Shared), processed ephemerally = No, users can choose
+(guest mode + analytics/crash/notification opt-outs):
+
+| Data type | Purposes |
+|---|---|
+| Personal info / Name | App functionality, Account management, Personalization |
+| Personal info / Email address | App functionality, Account management |
+| Personal info / User IDs | App functionality, Account management, Analytics |
+| Photos and videos / Photos | App functionality, Personalization |
+| Location / Approximate location | Analytics |
+| App info and performance / Crash logs | App functionality, Analytics |
+| App info and performance / Diagnostics | App functionality, Analytics |
+| App activity / App interactions | App functionality, Analytics, Personalization |
+| App activity / In-app search history | Analytics, Personalization |
+| Device or other IDs / Device or other IDs | App functionality, Analytics |
+
+Explicitly **not** collected: payment info, purchase history, web browsing
+history, emails/messages, contacts, precise location, health/fitness, address,
+phone number, calendar, audio recordings, other app performance data.
+Independent security review and UPI badges left blank. Outside-app accounts
+left blank.
+
+Completed import file: `~/Desktop/data_safety_export_completed.csv` (same
+5-column schema as the Play export). Summary table:
+`~/Desktop/data_safety_answers.csv`.
+
+## Android build requirements to match the above
+
+1. **Package id** `in.intelflow.app` in `bubblewrap init`/`twa-manifest.json`; no
+   other package name, no extra permissions (notably no `AD_ID`).
+2. **No ad SDKs, no advertising ID, no payments/Play Billing** in v1.
+3. **Google sign-in via OAuth** — needs Chrome/Chrome Custom Tabs working in the
+   TWA; guest mode must keep working cold.
+4. **Assetlinks** after Play App Signing: copy SHA-256 → `node scripts/make-assetlinks.mjs in.intelflow.app "AA:..." "11:..."`, deploy, verify
+   `https://intelflow.in/.well-known/assetlinks.json` (T51).
+5. **Delete account** must work in-app (Personalize/Personal details → Delete
+   account) and the public page must match behaviour. Fix stale "hidden Pro
+   studio" sentence in `app/delete-account/page.tsx` line 24 before review.
+6. **Opt-outs must work in the TWA**: analytics consent before GA/GTM loads,
+   "Anonymous crash reports" toggle in Personalize, device-notification toggle
+   removes the push subscription.
+7. **Approximate location** comes only from GA IP inference; never request
+   Android location permissions.
+8. **Profile photo** is optional, user-chosen, resized locally; never request
+   contacts/photos library permissions beyond the picker.
+9. **Data deletion semantics** used in the form: deleting the account removes
+   saves, blanks profile, unlinks events/crash reports, keeps deactivated
+   Google ID; crash logs retained ≤ 90 days.
+10. **Closed testing**: upload AAB to internal track first (T57 device matrix on
+    Android 10/13/15), then closed testing 12 testers × 14 days unless
+    organization account exemption applies; production after push (T59 secrets
+    + migration 0003) is live.
+
+## Optional later data collection (safe to add, not yet implemented)
+
+If implemented, declare/update privacy page and Data safety in the same change:
+device context (platform, app version, device model, OS version, locale,
+timezone), engagement depth (session length, dwell, scroll depth, read
+completion, Ask/Listen usage counts, notification opens, streaks), feed quality
+signals (impressions, CTR by rank/topic, negative feedback reasons), performance
+timings, first-party campaign tags (UTM/referrer, no ad ID). Never collect
+contacts, SMS, installed apps, precise location, clipboard, keystrokes, ad ID,
+hardware IDs, health/financial, or message/story contents in events.

@@ -116,6 +116,7 @@ Last updated: 2026-12-24
 - [x] T56 Create Play listing assets (512 icon, 1024×500 feature graphic, 6 phone screenshots in `store/`).
 - [x] T87 Add Play developer page assets — 512×512 opaque 24-bit PNG icon, 4096×2304 opaque JPEG header, generator script and `play:check` validation.
 - [ ] T57 Device test matrix (Android 10/13/15): sign-in, upload, share, offline, back,/share deep link.
+- [ ] T88 Implement the Android build to match the Play Console answers recorded in `docs/play-console-setup.md` (package `in.intelflow.app`, no ad ID/permissions, OAuth + guest mode, delete account page fix, opt-outs, Data safety alignment).
 - [ ] T58 Upload to internal/closed testing; hold production until push notifications ship (T59).
 - [x] T59 Add daily-briefing push notifications (Web Push + VAPID via @block65/webcrypto-web-push, D1 `push_subscriptions`, `/api/notifications/config|subscribe`, SW push/click handlers, Worker `scheduled` cron; activate with VAPID secrets + migration 0003).
 
