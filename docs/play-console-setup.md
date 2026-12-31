@@ -148,7 +148,13 @@ email `hello@swarnimcapital.com`; the declaration contact URL was already
   using bundle 2 (1.1.0) with updated notes; short description changed to
   `India-first briefing: attributed news, headlines, Quick read, Ask & Listen.`
   to clear the "Top 20" store-performance keyword warning. Publishing overview
-  shows **12 changes ready to submit for review** (not sent yet).
+  showed 12 changes ready to submit. **Submitted for review on 2026-12-31**
+  (Publishing overview: "Changes in review") — includes closed testing
+  v1.1.0 (2), short description fix, store listing, App content, Data safety,
+  trader status, category and the corrected News & Magazines declaration.
+- Offline copy indicator already exists in `app/page.tsx` (`lastUpdated` appends
+  "· offline copy" when `/api/feed` is served from the service-worker cache
+  with `X-IntelFlow-Offline: 1`).
 
 ## Optional later data collection (safe to add, not yet implemented)
 
