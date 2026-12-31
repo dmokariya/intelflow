@@ -1,3 +1,6 @@
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/inter-latin-var.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/newsreader-latin-var.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 /* IntelFlow redesign — editorial clarity, India-first warmth and app-grade interactions.
    Inspired by shadcn/ui, Magic UI and Cult UI patterns (MIT), implemented as native CSS + lucide-react icons. */
 
@@ -27,7 +30,7 @@
   --if-radius-lg: 20px;
   --if-radius-xl: 26px;
   --if-ui: "Inter", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --if-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --if-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --news-bg: var(--if-bg);
   --news-paper: var(--if-surface);
   --news-text: var(--if-ink);
@@ -1122,7 +1125,7 @@ button, a, .consumer-story, .headline-list li { touch-action: manipulation; }
 .daily-archive-list a { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; color: var(--if-primary-ink); border: 0; border-radius: 12px; background: var(--if-ink); font-size: 13px; font-weight: 800; text-decoration: none; }
 .daily-post { color: var(--if-ink); background: var(--if-bg); }
 .daily-post>article { color: var(--if-ink); border-color: var(--if-line); background: var(--if-surface); }
-.daily-post .daily-mast h1, .daily-post li h2 { color: var(--if-ink); }
+.daily-post .daily-mast h1, .daily-post li h2 { color: var(--if-ink); font-family: var(--if-display); }
 .daily-post li p { color: color-mix(in srgb, var(--if-ink) 82%, transparent); }
 .daily-post>header>a:last-child, .daily-post li>a, .daily-post .daily-mast p { font-size: 12px; }
 

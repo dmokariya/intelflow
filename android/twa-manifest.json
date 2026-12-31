@@ -4,13 +4,13 @@
   "name": "IntelFlow",
   "launcherName": "IntelFlow",
   "display": "standalone",
-  "themeColor": "#071012",
-  "themeColorDark": "#000000",
-  "navigationColor": "#000000",
-  "navigationColorDark": "#000000",
+  "themeColor": "#f4efe5",
+  "themeColorDark": "#070d0d",
+  "navigationColor": "#f4efe5",
+  "navigationColorDark": "#070d0d",
   "navigationDividerColor": "#000000",
   "navigationDividerColorDark": "#000000",
-  "backgroundColor": "#030708",
+  "backgroundColor": "#f4efe5",
   "enableNotifications": true,
   "startUrl": "/",
   "iconUrl": "https://intelflow.in/icons/icon-512.png",
@@ -20,11 +20,11 @@
     "path": "/Users/dinesh/intelflow-release.keystore",
     "alias": "intelflow"
   },
-  "appVersionName": "1",
-  "appVersionCode": 1,
+  "appVersionName": "1.1.0",
+  "appVersionCode": 2,
   "shortcuts": [
     {
-      "name": "Today’s briefing",
+      "name": "Today\u2019s briefing",
       "shortName": "Today",
       "url": "https://intelflow.in/?view=feed",
       "chosenIconUrl": "https://intelflow.in/icons/icon-96.png"

@@ -1,5 +1,5 @@
 /* IntelFlow service worker: offline shell and last-good briefing cache. */
-const VERSION = "intelflow-v2";
+const VERSION = "intelflow-v3";
 const SHELL_CACHE = `${VERSION}-shell`;
 const FEED_CACHE = `${VERSION}-feed`;
 const SHELL_ASSETS = [
@@ -9,6 +9,8 @@ const SHELL_ASSETS = [
   "/brand/intelflow-mark.svg",
   "/brand/story-placeholder.svg",
   "/icons/icon-192.png",
+  "/fonts/inter-latin-var.woff2",
+  "/fonts/newsreader-latin-var.woff2",
 ];
 
 self.addEventListener("install", (event) => {
