@@ -456,3 +456,26 @@ Verification:
 node scripts/make-developer-page-assets.mjs
 npm run play:check   # 18 passed, 1 warning (assetlinks pending), 0 failed
 ```
+
+### 2026-12-31 — TWA build, Play App Signing fingerprints, assetlinks deploy (T51)
+
+- Installed toolchain (Homebrew `openjdk@17`, Android cmdline-tools +
+  `platforms;android-36` + `build-tools;36.0.0`, `@bubblewrap/cli`) and
+  generated `~/intelflow-release.keystore` (alias `intelflow`; password in
+  `~/.config/intelflow/keystore-password`, chmod 600; upload-key SHA-256
+  `F7:C9:0D:BC:...:C6:6A`).
+- `android/` Bubblewrap project: package `in.intelflow.app`, targetSdk 36,
+  minSdk 24, version 1, notifications delegation on, shortcuts Today + Daily 7.
+  `npm run android:build` produced `android/app-release-bundle.aab` (1.2 MB,
+  permissions: `POST_NOTIFICATIONS` + AndroidX internal only, no `AD_ID`).
+- Imported Play App Signing SHA-256 `3E:86:46:98:...:A1:30` (plus upload key)
+  with `scripts/make-assetlinks.mjs`; deployed Worker; assetlinks live 200
+  `application/json`; stale "Pro studio" sentence removed from `/delete-account`.
+
+Verification:
+
+```bash
+npm run lint && npx tsc --noEmit && npm test   # 38 pass
+npm run play:check                             # 19 passed, 0 warnings, 0 failed
+curl -i https://intelflow.in/.well-known/assetlinks.json   # 200 application/json
+```

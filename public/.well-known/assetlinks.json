@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.intelflow.app",
+      "sha256_cert_fingerprints": [
+        "3E:86:46:98:8D:A7:B7:4B:D6:4B:41:A7:6C:59:7F:3D:7D:E5:E2:66:A4:52:EE:03:12:95:80:F4:D1:EB:A1:30",
+        "F7:C9:0D:BC:07:56:31:B0:22:17:CB:86:E8:97:9D:3A:5B:36:C1:CF:69:90:F0:A2:82:03:A5:89:8D:80:C6:6A"
+      ]
+    }
+  }
+]

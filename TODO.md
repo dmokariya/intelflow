@@ -108,7 +108,7 @@ Last updated: 2026-12-24
 ## Android / Play Store launch (packaging can start week of 28 Dec; production gated on T60–T72; see `docs/android-launch-plan.md`)
 
 - [x] T50 Complete PWA manifest/icons and viewport (`site.webmanifest`, PNG maskable icons, `viewportFit: "cover"`).
-- [~] T51 TWA/Bubblewrap project in `android/` builds signed AAB (`scripts/build-android.sh`); remaining: upload to Play, add Play App Signing SHA-256 to `/.well-known/assetlinks.json` and deploy.
+- [x] T51 TWA/Bubblewrap project in `android/`, signed AAB, Play App Signing fingerprint and live `/.well-known/assetlinks.json` (deployed 2026-12-31).
 - [x] T52 Add a service worker with offline shell, cached last feed and network-only auth/saves/shares.
 - [x] T53 Make Android back close StoryArc/PersonalDetails/InterestEditor via history state.
 - [x] T54 Mobile typography, 44–48px tap targets, safe-area and modal accessibility pass.

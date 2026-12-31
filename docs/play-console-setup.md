@@ -104,9 +104,14 @@ Completed import file: `~/Desktop/data_safety_export_completed.csv` (same
 - Outputs: `android/app-release-bundle.aab` and `android/app-release-signed.apk`,
   1.2 MB each. Permissions: only `POST_NOTIFICATIONS` plus the AndroidX internal
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; no `AD_ID`, no location.
-- Still pending: fix stale `/delete-account` sentence, upload AAB to Internal
-  testing, copy Play App Signing SHA-256, run `node scripts/make-assetlinks.mjs
-  in.intelflow.app "<sha>"`, deploy, verify assetlinks, T57 device matrix.
+- Play App Signing is active. App-signing SHA-256 (from Protected with Play →
+  App signing): `3E:86:46:98:8D:A7:B7:4B:D6:4B:41:A7:6C:59:7F:3D:7D:E5:E2:66:A4:52:EE:03:12:95:80:F4:D1:EB:A1:30`.
+  Both fingerprints are in `public/.well-known/assetlinks.json` (package
+  `in.intelflow.app`) and deployed; `https://intelflow.in/.well-known/assetlinks.json`
+  returns 200 `application/json`. Stale `/delete-account` sentence also deployed.
+- Still pending: internal-testing install + T57 device matrix (Android 10/13/15),
+  then closed testing (12 testers × 14 days unless org account exemption), then
+  production.
 
 ## Optional later data collection (safe to add, not yet implemented)
 
