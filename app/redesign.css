@@ -1328,3 +1328,25 @@ button, a, .consumer-story, .headline-list li { touch-action: manipulation; }
   .legal-content h2 { font-size: 17px; }
   .contact-form-row { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Remote-config announcement banner and feature switches. */
+.app-announcement {
+  position: relative; z-index: 65; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 16px; color: var(--if-primary-ink); background: var(--if-primary); font-size: 13px; font-weight: 600; line-height: 1.4;
+}
+.app-announcement span { min-width: 0; }
+.app-announcement a {
+  flex: 0 0 auto; min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center;
+  color: var(--if-primary); background: var(--if-surface); border-radius: 999px; font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap;
+}
+.app-shell[data-flag-ask="off"] .ask-action,
+.app-shell[data-flag-ask="off"] .ask-card,
+.app-shell[data-flag-listen="off"] .listen-button,
+.app-shell[data-flag-listen="off"] .listen-action,
+.app-shell[data-flag-listen="off"] .audio-bar,
+.app-shell[data-flag-share="off"] .share-action,
+.app-shell[data-flag-bite="off"] .bite-button,
+.app-shell[data-flag-bite="off"] .bite-mode,
+.app-shell[data-flag-bite="off"] .bite-backdrop,
+.app-shell[data-flag-notifications="off"] .push-control { display: none !important; }
+.app-shell[data-flag-notifications="off"] .quiet-hours { display: none !important; }

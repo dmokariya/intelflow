@@ -496,3 +496,17 @@ curl -i https://intelflow.in/.well-known/assetlinks.json   # 200 application/jso
   Save PNG 1080×1350, photo picker, notification permission + Web Push
   subscription, deep links, cached feed offline all passed; reader back closes
   the sheet.
+
+### 2026-12-31 — Remote config so web/TWA changes ship without a new APK
+
+- Added KV-backed remote config (`app:config`): announcement banner, Contact us
+  details, feature switches (Ask, Listen, Share cards, Bite mode, notifications).
+- Public `GET /api/app-config`; admin-only `GET/PUT /api/admin/config`; editor at
+  `/admin` → Remote config → Live app settings. Consumer fetches on mount and on
+  visibility/focus, caches in localStorage for offline, hides features via
+  `data-flag-*` on `.app-shell`. `/contact` and `/delete-account` read config
+  server-side (`force-dynamic`).
+- Docs: `docs/remote-config.md`, `docs/launch-readiness-and-next-steps.md`;
+  `tests/remote-config.test.mjs`. Deployed Worker `091a6b29`; verified
+  `/api/app-config` returns defaults and `/api/admin/config` returns 403 without
+  admin session.

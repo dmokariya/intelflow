@@ -1087,3 +1087,22 @@ html[data-theme="dark"] .story-arc>header .arc-nav>button{color:var(--news-text)
   .story-arc>header .arc-nav>span{flex:1}
   .arc-swipe-hint{padding:6px 12px 10px}
 }
+
+/* Admin remote config editor */
+.admin-config{margin:0 0 28px;padding:22px;border:1px solid var(--line);border-radius:18px;background:#071012}
+.admin-config header,.admin-config footer{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.admin-config header span{color:var(--gold);font-size:10px;font-weight:900;letter-spacing:1.2px}
+.admin-config h2{margin:4px 0 0;font-family:var(--font-editorial);font-size:30px;color:var(--cream)}
+.admin-note{margin:8px 0 14px;color:var(--muted);font-size:12px;line-height:1.5}
+.admin-status{margin:0 0 12px;color:var(--green);font-size:12px}
+.admin-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.admin-config fieldset{margin:0;padding:14px;border:1px solid var(--line);border-radius:14px;display:grid;gap:9px}
+.admin-config fieldset:last-child{grid-column:1/-1}
+.admin-config legend{padding:0 6px;color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.4px}
+.admin-config label{display:grid;gap:4px;color:var(--muted);font-size:11px;font-weight:700}
+.admin-config input:not([type=checkbox]){width:100%;height:40px;padding:0 11px;color:var(--cream);border:1px solid var(--line);border-radius:9px;background:#030708;font-size:13px}
+.admin-config .admin-check{display:flex;align-items:center;gap:8px;color:var(--cream);font-size:13px;font-weight:600}
+.admin-config .admin-check input{width:20px;height:20px;accent-color:var(--green)}
+.admin-save{min-height:42px;padding:0 16px;color:var(--bg-deep);border:0;border-radius:10px;background:linear-gradient(110deg,var(--gold),var(--green));font-size:12px;font-weight:800;cursor:pointer}
+.admin-save:disabled{opacity:.55}
+@media(max-width:720px){.admin-config{padding:16px}.admin-config-grid{grid-template-columns:1fr}.admin-config h2{font-size:25px}}

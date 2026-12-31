@@ -360,7 +360,7 @@ export function ConsumerHub({ page, stories, savedStories, bookmarks, interests:
     const topStories = stories.slice(0, 20);
     const loadingHeadlines = feedState === "loading" && !topStories.length;
     return <section className="consumer-surface headlines-surface if-enter">
-      <header className="consumer-heading"><div><span className="eyebrow-pill"><ListOrdered size={13} /> HEADLINES</span><h1>{profile.name?.trim() ? `${profile.name.trim().split(/\s+/)[0]}’s Top 20` : "Today’s Top 20"}.</h1><p>What happened today, ranked by importance and coverage — every item keeps its publisher and link.</p></div><div className="heading-side"><SpotArt name="briefing" className="heading-spot" />{topStories.length > 0 && <button className="listen-button" onClick={() => startListening(topStories)}><Headphones size={15} /> Listen</button>}{topStories.length >= 3 && <button className="listen-button" onClick={() => setRecapOpen(true)}><Share2 size={15} /> Share Top 3</button>}</div></header>
+      <header className="consumer-heading"><div><span className="eyebrow-pill"><ListOrdered size={13} /> HEADLINES</span><h1>{profile.name?.trim() ? `${profile.name.trim().split(/\s+/)[0]}’s Top 20` : "Today’s Top 20"}.</h1><p>What happened today, ranked by importance and coverage — every item keeps its publisher and link.</p></div><div className="heading-side"><SpotArt name="briefing" className="heading-spot" />{topStories.length > 0 && <button className="listen-button" onClick={() => startListening(topStories)}><Headphones size={15} /> Listen</button>}{topStories.length >= 3 && <button className="listen-button share-action" onClick={() => setRecapOpen(true)}><Share2 size={15} /> Share Top 3</button>}</div></header>
       {loadingHeadlines ? <FeedSkeleton /> : !topStories.length ? <div className="consumer-empty"><div className="empty-spot"><SpotArt name="briefing" /></div><h2>{feedState === "error" ? "The live feed is unavailable." : "No headlines yet."}</h2><p>{feedError || "Refresh the briefing to pull today’s top stories."}</p><button onClick={onRefresh}>Retry</button></div> : <>
         <div className="consumer-feed headlines-lead">{topStories.slice(0, 3).map((story, index) => <ConsumerStory key={story.id} story={story} index={index} saved={bookmarks.includes(story.id)} onSave={() => saveWithToast(story)} onOpen={() => openStoryArc(story)} onAsk={() => openStoryArc(story, true)} onShare={() => openShareSheet(story)} onPreference={(preference) => onStoryPreference(story, preference)} />)}</div>
         <ol className="headline-list">{topStories.slice(3).map((story, index) => <li key={story.id} style={{ "--cat": categoryColor(story) } as CSSProperties}>
@@ -460,7 +460,7 @@ function ConsumerStory({ story, index, saved, onSave, onOpen, onAsk, onShare, on
         <button className="ask-action" onClick={onAsk} aria-label={`Ask IntelFlow about ${story.title}`}><Sparkles size={14} /> Ask</button>
         <button className="icon-action" onClick={() => onPreference("more")} aria-label="More like this"><ThumbsUp size={14} /></button>
         <button className="icon-action" onClick={() => onPreference("less")} aria-label="Less like this"><ThumbsDown size={14} /></button>
-        <button onClick={onShare} aria-label={`Create and send a story image for ${story.title}`}><Share2 size={15} /> Share</button>
+        <button className="share-action" onClick={onShare} aria-label={`Create and send a story image for ${story.title}`}><Share2 size={15} /> Share</button>
         <a onClick={openSource} href={story.sourceUrl} target="_blank" rel="noreferrer" aria-label={`Open original on ${publisher}`}><ExternalLink size={14} /></a>
       </footer>
     </div>
@@ -576,8 +576,8 @@ function StoryArc({ story, stories, initialAsk = false, followedTopics, onToggle
         </section>
       </div>
       <footer>
-        <button onClick={() => onListen(story)}><Headphones size={15} /> Listen</button>
-        <button className="primary-action" onClick={() => void onShare(story)}><Share2 size={15} /> Share image</button>
+        <button className="listen-action" onClick={() => onListen(story)}><Headphones size={15} /> Listen</button>
+        <button className="primary-action share-action" onClick={() => void onShare(story)}><Share2 size={15} /> Share image</button>
         <a href={story.sourceUrl} target="_blank" rel="noreferrer" onClick={() => productEvent("source_opened", { storyId: story.id, topic: story.tags[0] })}><ExternalLink size={14} /> Open original</a>
       </footer>
       <p className="arc-swipe-hint"><ChevronLeft size={13} /> Swipe or use arrow keys between stories · swipe right on the first story to go back <ChevronRight size={13} /></p>
@@ -629,7 +629,7 @@ function BiteMode({ stories, savedIds, onClose, onSave, onShare, onOpenStory }: 
           <div className="bite-actions">
             <button className="primary-action" onClick={() => onOpenStory(story)}>Read more & ask <Sparkles size={14} /></button>
             <button onClick={() => onSave(story)}>{saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} {saved ? "Saved" : "Save"}</button>
-            <button onClick={() => onShare(story)}><Share2 size={15} /> Share</button>
+            <button className="share-action" onClick={() => onShare(story)}><Share2 size={15} /> Share</button>
           </div>
         </div>
       </div>

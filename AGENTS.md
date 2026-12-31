@@ -44,6 +44,8 @@ npx drizzle-kit generate  # generate a migration from db/schema.ts
 - `app/consumer-components.tsx` + `lib/share-card.ts` + `lib/consumer-types.ts` — consumer UI modules split out of `app/page.tsx`; share card is 80% story / 20% faded identity band.
 - `app/api/search/route.ts` + `app/daily/*` — archive search over KV briefings and dated archive pages.
 - `lib/ask-intelflow.ts` — grounded extractive Q&A helpers (no model calls; quoted answers only from publisher excerpt/extracted article text).
+- `lib/app-config-shared.ts` + `lib/app-config.ts` + `app/api/app-config/route.ts` + `app/api/admin/config/route.ts` + `/admin` editor — KV-backed remote config (announcement banner, Contact us details, feature switches) so web/TWA update without a new APK; see `docs/remote-config.md`.
+- `docs/launch-readiness-and-next-steps.md` — decisions, Play status, and what remains before production (read this first when resuming).
 - `lib/error-reporting.ts` + `app/api/client-errors/route.ts` + `db/schema.ts` (`client_errors`) + `docs/observability-and-crash-reporting.md` — crash/error capture for web/TWA/worker, triage SQL and runbook.
 - `lib/push.ts` + `lib/push-client.ts` + `app/api/notifications/*` + `push_subscriptions` (migration 0003) + `scripts/generate-vapid-keys.mjs` — Web Push Daily 7 notifications; requires VAPID Worker secrets and cron trigger before use.
 - `lib/art-data.ts` + `app/brand-art.tsx` + `public/brand/ + public/art/` + `docs/brand-art-inventory.md` — logo system, 12 category glyphs, 5 spot illustrations and share-card motifs; run `node scripts/export-art.mjs` after editing glyphs.

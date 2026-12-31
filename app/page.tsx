@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Check, Compass, ListOrdered, LogIn, Mo
 import { Brand, ConsumerHub, PersonalDetails } from "./consumer-components";
 import { SpotArt } from "./brand-art";
 import { reportClientError } from "../lib/error-reporting";
+import { DEFAULT_APP_CONFIG, normalizeAppConfig, type AppConfig } from "../lib/app-config-shared";
 import { createRecapImage, createShareImage } from "../lib/share-card";
 import {
   defaultPersonalProfile,
@@ -50,6 +51,7 @@ export default function Home() {
   const [personalProfile, setPersonalProfile] = useState<PersonalProfile>(defaultPersonalProfile);
   const [personalOpen, setPersonalOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [appConfig, setAppConfig] = useState<AppConfig>(DEFAULT_APP_CONFIG);
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [readingStreak, setReadingStreak] = useState<{ count: number; lastDate: string; todayIds: string[] }>({ count: 0, lastDate: "", todayIds: [] });
   const [viewedStories, setViewedStories] = useState<string[]>([]);
@@ -103,6 +105,33 @@ export default function Home() {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
     storage.set("intelflow:dark-mode", darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    let active = true;
+    const apply = (value: unknown) => { if (active) setAppConfig(normalizeAppConfig(value)); };
+    try {
+      const saved = localStorage.getItem("intelflow:remote-config");
+      if (saved) apply(JSON.parse(saved));
+    } catch { /* ignore malformed cache */ }
+    const load = () => fetch("/api/app-config", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!data) return;
+        apply(data);
+        try { localStorage.setItem("intelflow:remote-config", JSON.stringify(data)); } catch { /* storage can be full */ }
+      })
+      .catch(() => undefined);
+    void load();
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, []);
+
 
   useEffect(() => {
     document.documentElement.dataset.density = density;
@@ -524,7 +553,7 @@ export default function Home() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-flag-ask={appConfig.features.ask ? "on" : "off"} data-flag-listen={appConfig.features.listen ? "on" : "off"} data-flag-share={appConfig.features.shareCards ? "on" : "off"} data-flag-bite={appConfig.features.biteMode ? "on" : "off"} data-flag-notifications={appConfig.features.notifications ? "on" : "off"}>
       <header className="topbar">
         <Brand />
         <span className="distributor-badge">YOUR DAILY SIGNAL</span>
@@ -546,6 +575,12 @@ export default function Home() {
           </div>
         )}
       </header>
+      {appConfig.announcement.enabled && appConfig.announcement.text ? (
+        <div className="app-announcement" role="status">
+          <span>{appConfig.announcement.text}</span>
+          {appConfig.announcement.href ? <a href={appConfig.announcement.href} target={appConfig.announcement.href.startsWith("http") ? "_blank" : undefined} rel={appConfig.announcement.href.startsWith("http") ? "noreferrer" : undefined}>{appConfig.announcement.label}</a> : null}
+        </div>
+      ) : null}
 
       <nav className="primary-nav" aria-label="Primary navigation">
         <button className={page === "feed" ? "active" : ""} onClick={() => navigate("feed")}><Newspaper size={18} /><b>Feed</b></button>
